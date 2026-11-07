@@ -8,6 +8,7 @@ import type { CampaignDefinition, Hint, MissionDefinition } from "../engine/type
  * du texte (espaces, ponctuation) est laissé intact. Les messages sont donc
  * écrits en majuscules sans accents, comme dans la version initiale.
  *
+ * Mission 1 : test d'accès volontairement simple (un mot, clé 3).
  * Missions 1 à 9 : clé fournie. Missions 10 à 15 : clé à déduire d'une énigme.
  */
 
@@ -34,20 +35,32 @@ const missions: MissionDefinition[] = [
   {
     id: "oc-01",
     number: 1,
-    title: "Premier contact",
+    title: "Première transmission",
     briefing: [
-      "Une balise inconnue émet depuis cette nuit sur une fréquence civile.",
-      "Le procédé est ancien : Jules César décalait déjà chaque lettre de ses ordres militaires. Le réseau utilise la même méthode.",
-      "La clé a été récupérée par nos équipes. Déchiffrez la transmission.",
+      "Agent, nous allons tester votre capacité à déchiffrer une transmission. La clé est déjà connue.",
+      "Le message tient en un seul mot. Chaque lettre a été décalée dans l'alphabet : retrouvez le mot d'origine.",
     ],
     algorithm: caesarRef(3),
-    plaintext: "LE SIGNAL EST ACTIF. ATTENDEZ LES ORDRES.",
+    plaintext: "HELLO",
     key: "given",
-    hints: givenKeyHints(3),
+    hints: [
+      {
+        level: "orientation",
+        text: "Le message a été chiffré en avançant chaque lettre de trois positions. Pour le lire, il faut reculer.",
+      },
+      {
+        level: "investigation",
+        text: "Reculez chaque lettre de 3 positions : la première, K, devient H.",
+      },
+      {
+        level: "assistance",
+        text: "K → H, H → E, O → L. Le mot est une salutation connue dans le monde entier.",
+      },
+    ],
     success,
     debrief: [
-      "Le réseau se prépare à agir. Ce message était un signal de mise en alerte.",
-      "Restez sur la fréquence : d'autres transmissions vont suivre.",
+      "Accès au terminal validé. Vous savez lire une transmission chiffrée.",
+      "Pendant votre évaluation, la balise a émis un premier signal d'activation, déjà traité par nos analystes. La deuxième émission vous est confiée.",
     ],
   },
   {

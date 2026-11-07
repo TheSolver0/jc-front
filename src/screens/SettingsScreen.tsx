@@ -130,6 +130,14 @@ export function SettingsScreen() {
               Revoir
             </Button>
           </Row>
+          <Row
+            label="Initiation au protocole César"
+            hint={settings.tutorialDone ? "Terminée · trois étapes, deux minutes" : "Trois étapes, deux minutes"}
+          >
+            <Button icon="replay" onClick={() => navigate({ name: "tutorial", offer: false })}>
+              Revoir le tutoriel
+            </Button>
+          </Row>
         </section>
 
         <section className="set-group" aria-labelledby="sg-data">

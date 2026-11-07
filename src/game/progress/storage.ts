@@ -16,6 +16,10 @@ export interface Settings {
   motion: "system" | "reduced" | "full";
   textSize: "normal" | "large";
   introSeen: boolean;
+  /** Initiation au protocole César terminée (exercice réussi). */
+  tutorialDone: boolean;
+  /** Le joueur a choisi « Commencer directement » : ne plus la proposer. */
+  tutorialDeclined: boolean;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -24,6 +28,8 @@ export const DEFAULT_SETTINGS: Settings = {
   motion: "system",
   textSize: "normal",
   introSeen: false,
+  tutorialDone: false,
+  tutorialDeclined: false,
 };
 
 function read<T>(key: string): T | null {

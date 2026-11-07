@@ -7,11 +7,13 @@ export function HintsPanel({
   revealed,
   loading,
   onReveal,
+  onTutorial,
 }: {
   levels: HintLevel[];
   revealed: Hint[];
   loading: boolean;
   onReveal: () => void;
+  onTutorial?: () => void;
 }) {
   const nextIndex = revealed.length;
   return (
@@ -40,6 +42,11 @@ export function HintsPanel({
           );
         })}
       </ol>
+      {onTutorial && (
+        <button type="button" className="hints__tutorial" onClick={onTutorial}>
+          <Icon name="replay" size={14} /> Revoir l'initiation au protocole César
+        </button>
+      )}
     </div>
   );
 }

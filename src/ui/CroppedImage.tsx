@@ -38,7 +38,7 @@ export function CroppedImage({
   return (
     <div
       className={`cropimg ${className}`}
-      style={{ position: "relative", overflow: "hidden", aspectRatio: `${c.w} / ${c.h}`, ...style }}
+      style={{ aspectRatio: `${c.w} / ${c.h}`, ...style }}
     >
       <img
         src={asset.src}

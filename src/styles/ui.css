@@ -421,3 +421,9 @@
     transform: translateY(6px);
   }
 }
+
+/* Image recadrée (positionnement surchargeable par les composants) */
+.cropimg {
+  position: relative;
+  overflow: hidden;
+}

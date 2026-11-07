@@ -46,10 +46,29 @@ Le client ne reçoit jamais le texte clair ni les clés cachées ; `/api/*` n'es
 - Entraînement libre = jeu d'origine (10 mots, décalage affiché, bouton Solution, validation trim + majuscules). Seul changement : décalage tiré entre 1 et 25 (26 laissait le mot inchangé).
 - Campagne : majuscules, accents et ponctuation ignorés à la validation (seules les lettres comptent).
 
-## Ressources à fournir
+## Parcours d'un nouveau joueur
 
-- **Portrait du superviseur** : `src/cinematics/characters.ts` → `portrait.src`.
-- **Décors de la cinématique** (ville, salle, bureau) : `src/cinematics/intro/script.ts` → `backdrops`.
+Cinématique → proposition d'initiation (une seule fois, refusable) → initiation en 3 étapes (`#/initiation`) → mission 1 (KHOOR → HELLO) → suite de la campagne. L'initiation se relance depuis les paramètres ou le panneau Indices du terminal ; son achèvement est enregistré localement (`tutorialDone`), sans score ni déblocage.
+
+## Ressources graphiques (`public/assets/cinematics/`)
+
+Les images proviennent d'une planche de conception (~560 × 310 px, libellés « PLAN X » intégrés).
+
+| Fichier | Usage |
+|---|---|
+| `helios_portrait.webp` | Portrait d'HÉLIOS recadré sur le visage (cartouche exclu) : comptes rendus, initiation. |
+| `intro_city_night.webp` | Plan 1, recadré sous le libellé ; ondes et réticule posés sur la tour. |
+| `intro_operations_room.webp` | Plan 2, recadré sous le libellé. |
+| `intro_helios_briefing.webp` | Plan 3, recadré sur HÉLIOS (libellé, bande inférieure et interlocuteur exclus). |
+| `intro_cipher_terminal.webp` | Plan 4, uniquement flouté en arrière-plan (son texte chiffré est factice). |
+| `mission13_building_reference.webp` | **Non utilisé** : 6 fenêtres allumées sur la façade (+1 ambiguë), l'énigme en exige 8. Le visuel SVG est conservé. |
+| `tutorial_`, `training_`, `mission01_visual_reference.webp` | Références de direction artistique uniquement. |
+
+Recadrages et cadrages : `src/cinematics/intro/script.ts` (`backdrops`) et `src/cinematics/characters.ts` (`portrait.crop`). En portrait, les décors sont présentés en bande cinéma sur fond flou pour éviter un agrandissement excessif.
+
+## Ressources encore à fournir
+
+- Décors en haute définition (≥ 1920 px de large) sans libellés : les fichiers actuels sont agrandis ~2,6× sur un écran 1440 px.
+- Une façade de mission 13 comportant exactement 8 fenêtres allumées sans ambiguïté.
 - **Voix off** : `script.ts` → `dialogue[].voice`.
 - **Sons** (sinon synthèse Web Audio) : `src/audio/sfx.ts` → `SOUND_FILES`.
-- **Cliché de la mission 13** : remplaçable par une image (`visual` = URL), à condition de garder 8 fenêtres allumées.

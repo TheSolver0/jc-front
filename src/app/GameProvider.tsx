@@ -105,7 +105,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
   const resetProgress = useCallback(() => {
     clearProgress();
     setProgress(newProgress());
-    setSettings((s) => ({ ...s, introSeen: false }));
+    setSettings((s) => ({ ...s, introSeen: false, tutorialDone: false, tutorialDeclined: false }));
   }, []);
 
   const value = useMemo<GameContextValue>(

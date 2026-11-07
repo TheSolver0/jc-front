@@ -192,7 +192,13 @@ export function TerminalScreen({ missionId }: { missionId: string }) {
   const keyKnown = mission.key.visibility === "given" ? mission.key : undefined;
 
   const hintsPanel = (
-    <HintsPanel levels={mission.hintLevels} revealed={hints} loading={hintLoading} onReveal={revealHint} />
+    <HintsPanel
+      levels={mission.hintLevels}
+      revealed={hints}
+      loading={hintLoading}
+      onReveal={revealHint}
+      onTutorial={() => navigate({ name: "tutorial", offer: false, returnTo: missionId })}
+    />
   );
   const notesPanel = (
     <div className="notes">

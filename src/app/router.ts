@@ -10,6 +10,8 @@ export type Route =
   | { name: "hq" }
   | { name: "mission"; id: string }
   | { name: "training" }
+  /** Initiation au protocole César. `offer` : affiche d'abord la proposition. */
+  | { name: "tutorial"; offer: boolean; returnTo?: string }
   | { name: "settings" };
 
 export function parseHash(hash: string): Route {
@@ -25,6 +27,10 @@ export function parseHash(hash: string): Route {
       return parts[1] ? { name: "mission", id: decodeURIComponent(parts[1]) } : { name: "hq" };
     case "entrainement":
       return { name: "training" };
+    case "initiation": {
+      const q = new URLSearchParams(query);
+      return { name: "tutorial", offer: q.get("offre") === "1", returnTo: q.get("retour") ?? undefined };
+    }
     case "parametres":
       return { name: "settings" };
     default:
@@ -44,6 +50,13 @@ export function href(r: Route): string {
       return `#/mission/${encodeURIComponent(r.id)}`;
     case "training":
       return "#/entrainement";
+    case "tutorial": {
+      const q = new URLSearchParams();
+      if (r.offer) q.set("offre", "1");
+      if (r.returnTo) q.set("retour", r.returnTo);
+      const qs = q.toString();
+      return `#/initiation${qs ? `?${qs}` : ""}`;
+    }
     case "settings":
       return "#/parametres";
   }

@@ -49,6 +49,10 @@ export function IntroCinematic({ message, analysisMessage, reduced, sound, onTog
   const finished = useRef(false);
   const soundRef = useRef(sound);
   soundRef.current = sound;
+  // Référence stable : un nouveau rendu du parent (ex. couper le son)
+  // ne doit jamais reconstruire la timeline.
+  const onFinishRef = useRef(onFinish);
+  onFinishRef.current = onFinish;
   const progressRef = useRef<HTMLSpanElement>(null);
   const supervisor = CHARACTERS.supervisor;
 
@@ -64,11 +68,11 @@ export function IntroCinematic({ message, analysisMessage, reduced, sound, onTog
           opacity: 1,
           duration: 0.35,
           ease: "power1.in",
-          onComplete: () => onFinish(how),
+          onComplete: () => onFinishRef.current(how),
         });
-      } else onFinish(how);
+      } else onFinishRef.current(how);
     },
-    [onFinish, reduced],
+    [reduced],
   );
 
   useEffect(() => {
@@ -138,8 +142,21 @@ export function IntroCinematic({ message, analysisMessage, reduced, sound, onTog
         },
         1.2,
       );
-      tl.fromTo(".s1-reticle", { scale: R ? 1 : 1.8, autoAlpha: 0 }, { scale: 1, autoAlpha: 1, duration: 0.5, ease: "back.out(2)" }, 2.8);
-      tl.to(".s1-reticle", { borderColor: "#edae62", duration: 0.1 }, 3.2);
+      if (S.backdrops.city) {
+        // Réticule accroché à la tour émettrice, dans le repère du décor.
+        const c = S.backdrops.city.crop!;
+        const origin = `${(S.signalOrigin.x / 100) * c.w} ${(S.signalOrigin.y / 100) * c.h}`;
+        tl.fromTo(
+          ".s1-lock",
+          { scale: R ? 1 : 2.2, autoAlpha: 0, svgOrigin: origin },
+          { scale: 1, autoAlpha: 1, svgOrigin: origin, duration: 0.5, ease: "back.out(2)" },
+          2.8,
+        );
+        tl.to(".s1-lock", { stroke: "#edae62", duration: 0.1 }, 3.2);
+      } else {
+        tl.fromTo(".s1-reticle", { scale: R ? 1 : 1.8, autoAlpha: 0 }, { scale: 1, autoAlpha: 1, duration: 0.5, ease: "back.out(2)" }, 2.8);
+        tl.to(".s1-reticle", { borderColor: "#edae62", duration: 0.1 }, 3.2);
+      }
       type(".s1-title", 3.4, 0.04);
       tl.fromTo(".s1-rule", { scaleX: 0 }, { scaleX: 1, duration: 0.8, ease: "power3.out" }, 4.5);
       tl.fromTo(".s1-origin", { autoAlpha: 0, y: R ? 0 : 6 }, { autoAlpha: 1, y: 0, duration: 0.5 }, 4.7);
@@ -267,7 +284,7 @@ export function IntroCinematic({ message, analysisMessage, reduced, sound, onTog
           <span className="label label--cyan">{S.texts.station}</span>
           <span className="s1-freq mono">88.000 MHz</span>
         </div>
-        <div className="s1-reticle js-hide" aria-hidden="true" />
+        {!S.backdrops.city && <div className="s1-reticle js-hide" aria-hidden="true" />}
         <svg className="s1-scope js-hide" viewBox="0 0 400 80" preserveAspectRatio="none" aria-hidden="true">
           <path
             className="s1-wave"
@@ -401,6 +418,13 @@ function SignalOverlay() {
         {[0, 1, 2].map((i) => (
           <circle key={i} className="city-wave" cx={cx} cy={cy} r="6" opacity="0" />
         ))}
+      </g>
+      <g className="s1-lock" fill="none" stroke="#54c4c2" strokeWidth="1" opacity="0">
+        <circle cx={cx} cy={cy} r="16" vectorEffect="non-scaling-stroke" />
+        <path
+          d={`M${cx} ${cy - 24}v6M${cx} ${cy + 18}v6M${cx - 24} ${cy}h6M${cx + 18} ${cy}h6`}
+          vectorEffect="non-scaling-stroke"
+        />
       </g>
       <circle className="city-beacon-glow" cx={cx} cy={cy - 2} r="9" fill="url(#sig-beacon)" />
       <circle className="city-beacon" cx={cx} cy={cy - 2} r="1.6" fill="#ffb3aa" />

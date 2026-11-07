@@ -8,6 +8,7 @@ import { IntroScreen } from "./screens/IntroScreen";
 import { SettingsScreen } from "./screens/SettingsScreen";
 import { TerminalScreen } from "./screens/terminal/TerminalScreen";
 import { TrainingScreen } from "./screens/TrainingScreen";
+import { TutorialScreen } from "./screens/tutorial/TutorialScreen";
 import { Button } from "./ui/components";
 import { useVisualViewportHeight } from "./ui/hooks";
 
@@ -29,6 +30,8 @@ function Screens() {
       return <TrainingScreen />;
     case "settings":
       return <SettingsScreen />;
+    case "tutorial":
+      return <TutorialScreen key={`${route.offer}-${route.returnTo}`} offer={route.offer} returnTo={route.returnTo} />;
     default:
       return <HomeScreen />;
   }

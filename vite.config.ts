@@ -25,6 +25,13 @@ function serviceWorkerPlugin(): Plugin {
         "icons/icon-maskable-512.png",
         "icons/apple-touch-icon.png",
         "icons/icon.svg",
+        // Décors de la cinématique et portrait d'HÉLIOS (≈145 Ko au total).
+        // Les images de référence (tutoriel, entraînement, mission 1 et 13) ne sont pas utilisées.
+        "assets/cinematics/helios_portrait.webp",
+        "assets/cinematics/intro_city_night.webp",
+        "assets/cinematics/intro_operations_room.webp",
+        "assets/cinematics/intro_helios_briefing.webp",
+        "assets/cinematics/intro_cipher_terminal.webp",
       ];
       const precache = ["./", ...files, ...staticPublic];
       const hash = createHash("sha256");
