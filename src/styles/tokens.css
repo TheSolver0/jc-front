@@ -1,0 +1,78 @@
+:root {
+  /* Palette */
+  --night-950: #05090f;
+  --night-900: #080e19;
+  --night-850: #0c1523;
+  --night-800: #111d2e;
+  --night-700: #172638;
+  --night-600: #22364d;
+  --line: rgba(232, 238, 245, 0.11);
+  --line-strong: rgba(232, 238, 245, 0.22);
+  --ink: #e8eef5;
+  --ink-2: #b4c0ce;
+  --ink-3: #7d8b9c;
+  --ink-4: #546173;
+  --cyan: #54c4c2;
+  --cyan-dim: rgba(84, 196, 194, 0.14);
+  --cyan-glow: rgba(84, 196, 194, 0.35);
+  --amber: #edae62;
+  --amber-dim: rgba(237, 174, 98, 0.13);
+  --amber-glow: rgba(237, 174, 98, 0.35);
+  --red: #e0645a;
+  --red-dim: rgba(224, 100, 90, 0.14);
+  --green: #7fd6a4;
+
+  /* Typographie */
+  --font-display: "IBM Plex Sans Condensed", "Arial Narrow", system-ui, sans-serif;
+  --font-body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+
+  --fs-xs: 0.6875rem; /* 11 */
+  --fs-sm: 0.8125rem; /* 13 */
+  --fs-md: 0.9375rem; /* 15 */
+  --fs-lg: 1.125rem;
+  --fs-xl: 1.5rem;
+  --fs-2xl: clamp(1.75rem, 5vw, 2.5rem);
+  --fs-cipher: clamp(1.05rem, 4.2vw, 1.35rem);
+
+  --track-label: 0.16em;
+
+  /* Espacements */
+  --s-1: 4px;
+  --s-2: 8px;
+  --s-3: 12px;
+  --s-4: 16px;
+  --s-5: 24px;
+  --s-6: 32px;
+  --s-7: 48px;
+  --s-8: 72px;
+
+  --gutter: max(16px, env(safe-area-inset-left));
+  --gutter-r: max(16px, env(safe-area-inset-right));
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+
+  --radius: 2px;
+  --tap: 44px;
+
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --dur: 220ms;
+
+  --app-h: 100dvh;
+
+  color-scheme: dark;
+}
+
+@supports not (height: 100dvh) {
+  :root {
+    --app-h: 100vh;
+  }
+}
+
+:root[data-text-size="large"] {
+  font-size: 112.5%;
+}
+
+:root[data-motion="reduced"] {
+  --dur: 0ms;
+}

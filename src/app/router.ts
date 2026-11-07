@@ -1,0 +1,70 @@
+import { useEffect, useState } from "react";
+
+/**
+ * Routage minimal par hash : fonctionne sur Netlify comme en PWA hors
+ * ligne, et le bouton retour d'Android ramène à l'écran précédent.
+ */
+export type Route =
+  | { name: "home" }
+  | { name: "intro"; then: "mission" | "home" }
+  | { name: "hq" }
+  | { name: "mission"; id: string }
+  | { name: "training" }
+  | { name: "settings" };
+
+export function parseHash(hash: string): Route {
+  const path = hash.replace(/^#/, "") || "/";
+  const [p, query = ""] = path.split("?");
+  const parts = p.split("/").filter(Boolean);
+  switch (parts[0]) {
+    case "intro":
+      return { name: "intro", then: new URLSearchParams(query).get("then") === "home" ? "home" : "mission" };
+    case "qg":
+      return { name: "hq" };
+    case "mission":
+      return parts[1] ? { name: "mission", id: decodeURIComponent(parts[1]) } : { name: "hq" };
+    case "entrainement":
+      return { name: "training" };
+    case "parametres":
+      return { name: "settings" };
+    default:
+      return { name: "home" };
+  }
+}
+
+export function href(r: Route): string {
+  switch (r.name) {
+    case "home":
+      return "#/";
+    case "intro":
+      return `#/intro?then=${r.then}`;
+    case "hq":
+      return "#/qg";
+    case "mission":
+      return `#/mission/${encodeURIComponent(r.id)}`;
+    case "training":
+      return "#/entrainement";
+    case "settings":
+      return "#/parametres";
+  }
+}
+
+export function navigate(r: Route, opts: { replace?: boolean } = {}) {
+  const h = href(r);
+  if (opts.replace) {
+    history.replaceState(null, "", h);
+    window.dispatchEvent(new HashChangeEvent("hashchange"));
+  } else {
+    window.location.hash = h;
+  }
+}
+
+export function useRoute(): Route {
+  const [route, setRoute] = useState<Route>(() => parseHash(window.location.hash));
+  useEffect(() => {
+    const on = () => setRoute(parseHash(window.location.hash));
+    window.addEventListener("hashchange", on);
+    return () => window.removeEventListener("hashchange", on);
+  }, []);
+  return route;
+}
