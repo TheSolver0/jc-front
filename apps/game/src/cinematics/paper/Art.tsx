@@ -1,3 +1,5 @@
+import { Emblem } from "../../features/agent/Emblem";
+import { isAvatar } from "../../game/progress/identity";
 import type { Frame } from "@jc/cinematic-engine";
 import { Division } from "@jc/ui";
 import "./paper.css";
@@ -138,7 +140,12 @@ export function Train({ fraction, reduced, vars }: Frame) {
         </g>
       </svg>
       <div className="paper-ticket">
-        {vars.agent.avatar} · {vars.agent.codename}
+        {isAvatar(vars.agent.avatar) ? (
+          <Emblem avatar={vars.agent.avatar} />
+        ) : (
+          vars.agent.avatar
+        )}{" "}
+        {vars.agent.codename}
       </div>
     </>
   );

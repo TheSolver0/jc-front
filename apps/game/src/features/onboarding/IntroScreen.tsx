@@ -1,3 +1,4 @@
+import { profile } from "../../game/progress/identity";
 import { lazy, Suspense, useMemo } from "react";
 import { Player } from "@jc/cinematic-engine";
 import "@jc/cinematic-engine/src/player.css";
@@ -100,6 +101,7 @@ export function IntroScreen({ then }: { then: "mission" | "home" }) {
       camp.campaign?.title,
       missions?.[0]?.title,
     );
+    vars.agent = profile(progress);
     vars.mission.transmission = messages?.first;
     const mix = settings.sound
       ? {

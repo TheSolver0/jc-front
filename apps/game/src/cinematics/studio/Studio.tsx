@@ -1,3 +1,4 @@
+import { avatars } from "../../game/progress/identity";
 import { sfx } from "../../audio/sfx";
 import { useState } from "react";
 import { Player, type Film } from "@jc/cinematic-engine";
@@ -50,7 +51,7 @@ const films = [
 export default function Studio() {
   const [index, choose] = useState(0),
     [name, rename] = useState("RECRUE-07"),
-    [avatar, setAvatar] = useState("◈"),
+    [avatar, setAvatar] = useState("owl"),
     [ratio, format] = useState("16/9"),
     [reduce, setReduce] = useState(false);
   const vars = identity(name);
@@ -81,8 +82,10 @@ export default function Studio() {
           onChange={(e) => rename(e.target.value)}
         />
         <select aria-label="Avatar" onChange={(e) => setAvatar(e.target.value)}>
-          {["◈", "◉", "▲"].map((a) => (
-            <option key={a}>{a}</option>
+          {Object.entries(avatars).map(([id, label]) => (
+            <option key={id} value={id}>
+              {label}
+            </option>
           ))}
         </select>
         <select aria-label="Format" onChange={(e) => format(e.target.value)}>

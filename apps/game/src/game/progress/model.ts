@@ -15,6 +15,7 @@ export interface CampaignProgress {
 }
 
 export interface AgentIdentity {
+  avatar?: import("./identity").Avatar;
   codename: string;
   /** Date de recrutement (premier lancement). */
   enlistedAt: string;
