@@ -1,0 +1,38 @@
+.cloud fieldset,
+.cloud form {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+.cloud fieldset {
+  padding: 16px;
+  background: var(--night-800);
+  overflow-wrap: anywhere;
+}
+.cloud fieldset div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.cloud p,
+.cloud label {
+  color: var(--ink-2);
+  font-size: 14px;
+  line-height: 1.5;
+}
+.cloud .field {
+  display: block;
+  margin-top: 5px;
+  width: 100%;
+  font-size: 16px;
+}
+.cloud [role="status"] {
+  color: var(--amber);
+}
+.cloud fieldset:disabled {
+  opacity: 0.65;
+}

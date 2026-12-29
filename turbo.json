@@ -3,7 +3,12 @@
     "build": {
       "dependsOn": ["^build"],
       "outputs": ["dist/**"],
-      "env": ["VITE_API_MODE", "VITE_API_BASE_URL", "VITE_INTRO"]
+      "env": [
+        "VITE_API_MODE",
+        "VITE_API_BASE_URL",
+        "VITE_INTRO",
+        "VITE_ACCOUNT_API"
+      ]
     },
     "test": {
       "cache": false
@@ -16,6 +21,8 @@
         "DATABASE_URL",
         "PORT",
         "ADMIN_ORIGIN",
+        "GAME_ORIGIN",
+        "VITE_ACCOUNT_API",
         "VITE_API_BASE_URL",
         "VITE_INTRO",
         "VITE_API_MODE",

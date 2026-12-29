@@ -6,6 +6,7 @@ import type { Settings } from "../../game/progress/storage";
 import { Button, TopBar } from "../../ui/components";
 import "./settings.css";
 import { ProgressTransfer } from "./ProgressTransfer";
+import { AccountPanel } from "../account/AccountPanel";
 
 function Row({
   label,
@@ -197,6 +198,9 @@ export function SettingsScreen() {
           </Row>
         </section>
 
+        {(import.meta.env.DEV || import.meta.env.VITE_ACCOUNT_API) && (
+          <AccountPanel />
+        )}
         <section className="set-group" aria-labelledby="sg-data">
           <h2 id="sg-data" className="label label--cyan">
             Données
@@ -206,7 +210,7 @@ export function SettingsScreen() {
             label="Progression"
             hint={
               api.mode === "local"
-                ? "Enregistrée uniquement dans ce navigateur. Effacer les données du site la supprime."
+                ? "Réinitialiser efface la partie et sa copie de secours dans ce navigateur. La copie serveur éventuelle reste intacte."
                 : "Connecté au serveur de l'agence."
             }
           >

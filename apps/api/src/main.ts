@@ -8,7 +8,12 @@ async function start() {
   const { origin, port } = config();
   const app = await NestFactory.create(CatalogModule);
   app.setGlobalPrefix("api/v1");
-  app.enableCors({ origin });
+  app.enableCors({
+    origin: [
+      origin,
+      new URL(process.env.GAME_ORIGIN ?? "http://localhost:5173").origin,
+    ],
+  });
   app.enableShutdownHooks();
   app.useGlobalPipes(
     new ValidationPipe({
@@ -19,7 +24,11 @@ async function start() {
   );
   const doc = SwaggerModule.createDocument(
     app,
-    new DocumentBuilder().setTitle("Division Chiffre").setVersion("1").build(),
+    new DocumentBuilder()
+      .setTitle("Division Chiffre")
+      .setVersion("1")
+      .addBearerAuth()
+      .build(),
   );
   SwaggerModule.setup("api/docs", app, doc);
   await app.listen(port);

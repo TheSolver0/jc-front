@@ -10,3 +10,19 @@ model Campaign {
  title String
  missionCount Int
 }
+model Account {
+ login String @id
+ salt String
+ passwordHash String
+ revision Int @default(0)
+ snapshot String?
+ savedAt DateTime?
+ sessions Session[]
+}
+model Session {
+ digest String @id
+ login String
+ account Account @relation(fields:[login],references:[login],onDelete:Cascade)
+ expires DateTime
+ @@index([expires])
+}

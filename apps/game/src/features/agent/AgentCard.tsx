@@ -108,7 +108,7 @@ export function AgentCard() {
         </footer>
       )}
       <small className="agent-local">
-        Profil local · Aucune synchronisation
+        Profil local · Sauvegardes dans Paramètres
       </small>
     </section>
   );

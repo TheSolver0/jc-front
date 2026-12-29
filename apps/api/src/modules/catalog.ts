@@ -67,5 +67,9 @@ export class CatalogController {
     return item;
   }
 }
-@Module({ controllers: [CatalogController], providers: [Database] })
+import { Accounts, AccountController } from "./accounts";
+@Module({
+  controllers: [CatalogController, AccountController],
+  providers: [Database, Accounts],
+})
 export class CatalogModule {}
