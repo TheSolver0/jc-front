@@ -1,0 +1,20 @@
+name: jc-foundation
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: jc
+      POSTGRES_PASSWORD: ${JC_DB_PASSWORD:-jc_dev}
+      POSTGRES_DB: jc
+    ports:
+      - "127.0.0.1:55432:5432"
+    volumes:
+      - jc_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL","pg_isready -U jc -d jc"]
+      interval: 3s
+      timeout: 3s
+      retries: 15
+volumes:
+  jc_data:
+

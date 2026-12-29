@@ -1,0 +1,94 @@
+.jc-film {
+  height: 100%;
+  width: 100%;
+  isolation: isolate;
+  position: relative;
+  overflow: hidden;
+  background: #060916;
+  color: #fff8e6;
+  container-type: size;
+}
+.jc-stage,
+.jc-stage > img,
+.jc-stage > video,
+.jc-stage > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.jc-caption {
+  position: absolute;
+  bottom: 0;
+  text-align: center;
+  width: 100%;
+  padding: 10cqh 5% max(6cqh, env(safe-area-inset-bottom));
+  background: linear-gradient(transparent, #010411ed 66%);
+  font:
+    500 clamp(16px, 2.7cqh, 28px)/1.35 "IBM Plex Sans",
+    sans-serif;
+  text-wrap: balance;
+  text-shadow: 0 2px 5px #000;
+}
+.jc-caption b {
+  display: block;
+  font: 12px monospace;
+  letter-spacing: 0.25em;
+  color: #ff9777;
+  margin-bottom: 8px;
+}
+.jc-controls,
+.jc-scrub {
+  position: absolute;
+  display: flex;
+  gap: 4px;
+  top: max(12px, env(safe-area-inset-top));
+  right: 3%;
+  z-index: 1;
+}
+.jc-film button,
+.jc-scrub select {
+  border: 1px solid #fff3;
+  color: ivory;
+  background: #05091cd9;
+  cursor: pointer;
+  padding: 0 clamp(6px, 1cqw, 16px);
+  min-height: 42px;
+  font: 12px monospace;
+}
+.jc-film button:hover,
+.jc-film button:focus-visible {
+  background: #922416;
+}
+.jc-film progress {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 3px;
+  accent-color: #ff472e;
+}
+.jc-scrub {
+  top: 66px;
+  left: 3%;
+  align-items: center;
+  flex-wrap: wrap;
+  font: 13px monospace;
+  text-shadow: 0 1px 3px black;
+}
+.jc-scrub input {
+  min-width: 60px;
+  flex: 1;
+}
+@container (max-height:400px) {
+  .jc-caption {
+    padding-bottom: 12px;
+  }
+  .jc-controls {
+    top: 4px;
+  }
+  .jc-scrub {
+    top: 48px;
+  }
+}

@@ -1,33 +1,26 @@
 {
-  "name": "jc-operation-cesar",
+  "name": "jc-foundation",
   "private": true,
-  "version": "1.0.0",
-  "type": "module",
+  "packageManager": "pnpm@9.12.0",
   "scripts": {
-    "dev": "vite",
-    "build": "tsc -b && vite build",
-    "preview": "vite preview",
-    "test": "vitest run",
-    "icons": "node scripts/generate-icons.mjs"
-  },
-  "dependencies": {
-    "@fontsource/ibm-plex-mono": "^5.1.0",
-    "@fontsource/ibm-plex-sans": "^5.1.0",
-    "@fontsource/ibm-plex-sans-condensed": "^5.1.0",
-    "gsap": "^3.12.5",
-    "react": "^18.3.1",
-    "react-dom": "^18.3.1"
+    "dev": "turbo run dev",
+    "dev:game": "pnpm --filter @jc/game dev",
+    "dev:api": "pnpm --filter @jc/api dev",
+    "dev:admin": "pnpm --filter @jc/admin dev",
+    "build": "turbo run build",
+    "test": "turbo run test",
+    "lint": "eslint \"apps/*/src/**/*.{ts,tsx}\" \"packages/*/src/**/*.{ts,tsx}\"",
+    "typecheck": "turbo run typecheck",
+    "test:e2e": "playwright test",
+    "db:migrate": "pnpm --filter @jc/api migrate"
   },
   "devDependencies": {
-    "@testing-library/dom": "^10.4.0",
-    "@testing-library/react": "^16.1.0",
-    "@types/node": "^22.10.1",
-    "@types/react": "^18.3.12",
-    "@types/react-dom": "^18.3.1",
-    "@vitejs/plugin-react": "^4.3.4",
-    "jsdom": "^25.0.1",
-    "typescript": "^5.6.3",
-    "vite": "^5.4.11",
-    "vitest": "^2.1.8"
+    "turbo": "^2.5.0",
+    "typescript": "~5.9.3",
+    "eslint": "^9.39.0",
+    "typescript-eslint": "^8.50.0",
+    "@playwright/test": "1.58.2",
+    "prettier": "^3.7.4",
+    "@types/node": "^24"
   }
 }

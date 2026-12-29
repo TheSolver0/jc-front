@@ -1,0 +1,12 @@
+{
+  "name": "@jc/api-client",
+  "version": "2.0.0",
+  "private": true,
+  "main": "src/index.ts",
+  "dependencies": {
+    "@jc/contracts": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/react": "^18"
+  }
+}
