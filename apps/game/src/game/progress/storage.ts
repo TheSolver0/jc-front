@@ -7,6 +7,7 @@ import { newProgress, type PlayerProgress } from "./model";
  */
 
 const PROGRESS_KEY = "jc.progress.v1";
+const PREVIOUS_KEY = "jc.progress.previous.v1";
 const SETTINGS_KEY = "jc.settings.v1";
 
 export interface Settings {
@@ -95,8 +96,23 @@ export function saveProgress(p: PlayerProgress) {
   return write(PROGRESS_KEY, p);
 }
 
+export function previousProgress() {
+  return read<PlayerProgress>(PREVIOUS_KEY);
+}
+
+export function replaceProgress(current: PlayerProgress, next: PlayerProgress) {
+  const raw = localStorage.getItem(PROGRESS_KEY);
+  if (raw !== JSON.stringify(current)) {
+    throw Error("La sauvegarde a changé. Rechargez la page avant de continuer.");
+  }
+  if (!valid(next)) throw Error("Progression incompatible");
+  localStorage.setItem(PREVIOUS_KEY, raw);
+  localStorage.setItem(PROGRESS_KEY, JSON.stringify(next));
+}
+
 export function clearProgress(): void {
   try {
+    localStorage.removeItem(PREVIOUS_KEY);
     localStorage.removeItem(PROGRESS_KEY);
   } catch {
     /* ignore */

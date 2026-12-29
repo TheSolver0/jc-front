@@ -18,6 +18,7 @@ import {
   clearProgress,
   loadProgress,
   loadSettings,
+  replaceProgress,
   saveProgress,
   saveSettings,
   type Settings,
@@ -38,6 +39,7 @@ interface GameContextValue {
   completeMission(campaignId: string, missionId: string): void;
   setCodename(codename: string): void;
   resetProgress(): void;
+  restoreProgress(next: PlayerProgress): void;
   reducedMotion: boolean;
 }
 
@@ -153,6 +155,14 @@ export function GameProvider({ children }: { children: ReactNode }) {
     setProgress((p) => ({ ...p, agent: { ...p.agent, codename } }));
   }, []);
 
+  const restoreProgress = useCallback(
+    (next: PlayerProgress) => {
+      replaceProgress(progress, next);
+      setProgress(next);
+    },
+    [progress],
+  );
+
   const resetProgress = useCallback(() => {
     clearProgress();
     setProgress(newProgress());
@@ -174,6 +184,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
       updateMission,
       completeMission,
       setCodename,
+      restoreProgress,
       resetProgress,
       reducedMotion,
     }),
@@ -185,6 +196,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
       updateMission,
       completeMission,
       setCodename,
+      restoreProgress,
       resetProgress,
       reducedMotion,
     ],

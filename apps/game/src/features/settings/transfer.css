@@ -1,0 +1,26 @@
+.transfer {
+  padding: var(--s-4) 0;
+  border-bottom: 1px solid var(--line);
+  display: grid;
+  gap: var(--s-3);
+  font-size: var(--fs-sm);
+  overflow-wrap: anywhere;
+}
+.transfer__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+}
+.transfer__preview {
+  padding: var(--s-3);
+  display: grid;
+  gap: var(--s-3);
+  border-left: 2px solid var(--amber);
+  background: var(--night-800);
+}
+.transfer [role="status"] {
+  color: var(--cyan);
+}
+.transfer [role="status"]:empty {
+  display: none;
+}
