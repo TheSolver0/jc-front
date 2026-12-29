@@ -9,4 +9,4 @@ Le navigateur ne connaît que des URL HTTP. Le port de développement est 3100. 
 
 Identifiant de 1 à 64 caractères parmi a-z, 0-9 et tiret. La réponse ne contient aucune solution. Le schéma TypeScript de packages/contracts est vérifié par les DTO et le client contrôle aussi les données à réception. Avec un seul modèle public, un client généré introduirait une deuxième chaîne de build. Déclencher la génération OpenAPI et le contrôle de rupture dès le premier client mobile ou l'arrivée des mutations de profil.
 
-Le vieux GameApi des missions représente un autre contrat. Ne jamais configurer son mode http sur cette API. Aucun compte ni aucune autorisation administrative ne sont encore exposés. Le moniteur est en lecture seule. Ne pas enregistrer dans les logs les brouillons, identifiants de joueur ou réponses.
+Le vieux GameApi des missions représente un autre contrat. Ne jamais configurer son mode http sur cette API. Les [comptes joueurs](COMPTES.md) ne donnent aucun accès administratif. Le moniteur est en lecture seule. Ne pas enregistrer dans les logs les brouillons, identifiants de joueur ou réponses.
