@@ -5,6 +5,7 @@ import { navigate } from "../../app/router";
 import type { Settings } from "../../game/progress/storage";
 import { Button, TopBar } from "../../ui/components";
 import "./settings.css";
+import { ProgressTransfer } from "./ProgressTransfer";
 
 function Row({
   label,
@@ -200,6 +201,7 @@ export function SettingsScreen() {
           <h2 id="sg-data" className="label label--cyan">
             Données
           </h2>
+          {api.mode === "local" && !confirmReset && <ProgressTransfer />}
           <Row
             label="Progression"
             hint={
