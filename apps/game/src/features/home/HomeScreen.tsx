@@ -69,7 +69,7 @@ export function HomeScreen() {
 
   const start = () => {
     sfx.unlock();
-    if (!settings.introSeen) {
+    if (!started && !settings.introSeen) {
       navigate({ name: "intro", then: "mission" });
       return;
     }
