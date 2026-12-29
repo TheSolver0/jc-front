@@ -1,4 +1,5 @@
 import { CAMPAIGNS } from "../content";
+import { isAvatar } from "./identity";
 import type { PlayerProgress } from "./model";
 
 export const maxBytes = 2 * 1024 * 1024;
@@ -22,7 +23,8 @@ function supported(p: unknown): p is PlayerProgress {
   if (
     !fields(p, ["schema", "agent", "campaigns"]) ||
     p.schema !== 1 ||
-    !fields(p.agent, ["codename", "enlistedAt"]) ||
+    !fields(p.agent, ["codename", "enlistedAt", "avatar"]) ||
+    (p.agent.avatar !== undefined && !isAvatar(p.agent.avatar)) ||
     !date(p.agent.enlistedAt) ||
     typeof p.agent.codename !== "string" ||
     !p.agent.codename.trim() ||
