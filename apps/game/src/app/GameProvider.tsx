@@ -1,3 +1,4 @@
+import type { Avatar } from "../game/progress/identity";
 import {
   createContext,
   useCallback,
@@ -37,7 +38,7 @@ interface GameContextValue {
     patch: Partial<MissionProgress>,
   ): void;
   completeMission(campaignId: string, missionId: string): void;
-  setCodename(codename: string): void;
+  updateAgent(codename: string, avatar: Avatar): void;
   resetProgress(): void;
   restoreProgress(next: PlayerProgress): void;
   reducedMotion: boolean;
@@ -151,8 +152,8 @@ export function GameProvider({ children }: { children: ReactNode }) {
     [],
   );
 
-  const setCodename = useCallback((codename: string) => {
-    setProgress((p) => ({ ...p, agent: { ...p.agent, codename } }));
+  const updateAgent = useCallback((codename: string, avatar: Avatar) => {
+    setProgress((p) => ({ ...p, agent: { ...p.agent, codename, avatar } }));
   }, []);
 
   const restoreProgress = useCallback(
@@ -183,7 +184,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
       missionProgress,
       updateMission,
       completeMission,
-      setCodename,
+      updateAgent,
       restoreProgress,
       resetProgress,
       reducedMotion,
@@ -195,7 +196,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
       missionProgress,
       updateMission,
       completeMission,
-      setCodename,
+      updateAgent,
       restoreProgress,
       resetProgress,
       reducedMotion,
