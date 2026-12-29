@@ -1,0 +1,19 @@
+name: Vérification JC
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  foundation:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: corepack enable
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint && pnpm typecheck && pnpm test && pnpm build
+      - run: docker compose up -d --wait
+      - run: pnpm db:migrate && node infrastructure/scripts/check-api.mjs
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm test:e2e
