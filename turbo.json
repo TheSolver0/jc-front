@@ -1,0 +1,28 @@
+{
+  "tasks": {
+    "build": {
+      "dependsOn": ["^build"],
+      "outputs": ["dist/**"],
+      "env": ["VITE_API_MODE", "VITE_API_BASE_URL", "VITE_INTRO"]
+    },
+    "test": {
+      "cache": false
+    },
+    "typecheck": {
+      "dependsOn": ["^typecheck"]
+    },
+    "dev": {
+      "passThroughEnv": [
+        "DATABASE_URL",
+        "PORT",
+        "ADMIN_ORIGIN",
+        "VITE_API_BASE_URL",
+        "VITE_INTRO",
+        "VITE_API_MODE",
+        "NODE_ENV"
+      ],
+      "persistent": true,
+      "cache": false
+    }
+  }
+}

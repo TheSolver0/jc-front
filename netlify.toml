@@ -1,9 +1,9 @@
 [build]
-  command = "npm run build"
-  publish = "dist"
+  command = "corepack pnpm --filter @jc/game build"
+  publish = "apps/game/dist"
 
 [build.environment]
-  NODE_VERSION = "20"
+  NODE_VERSION = "22"
 
 [[headers]]
   for = "/sw.js"
@@ -24,7 +24,7 @@
 [[headers]]
   for = "/assets/*"
   [headers.values]
-    Cache-Control = "public, max-age=31536000, immutable"
+    Cache-Control = "public, max-age=0, must-revalidate"
 
 [[redirects]]
   from = "/*"

@@ -1,74 +1,35 @@
 # JC — Opération César
-
-Jeu narratif de déchiffrement (chiffre de César). Frontend uniquement : React 18 + TypeScript + Vite + GSAP, PWA installable, déployable sur Netlify.
+Jeu d’enquête solo hors ligne, moniteur de catalogue et API locale. [Voir le prologue](docs/cinematics/previews/C.mp4) · [Comparer les pistes](docs/cinematics/DIRECTIONS.md) · [Voir le témoin](docs/audit/captures/jc-proof.jpg)
 
 ## Lancer
+Node 22.12+ dans la branche 22, Corepack et Docker Compose v2. Activer pnpm via corepack enable si nécessaire. La version du gestionnaire est fixée dans package.json.
 
-```bash
-npm install
-npm run dev        # développement : http://localhost:5173
-npm test           # tests (Vitest)
-npm run build      # build de production → dist/ (génère aussi dist/sw.js)
-npm run preview    # sert le build (le service worker n'est actif qu'ici)
-npm run icons      # régénère les icônes PWA (public/icons)
+```sh
+pnpm install
+docker compose up -d --wait
+pnpm dev
 ```
 
-Netlify : `netlify.toml` est prêt (build `npm run build`, publication `dist`, en-têtes de cache).
+Jeu sur http://localhost:5173, [studio](http://localhost:5173/?studio) en développement uniquement, administration http://localhost:5174, API http://localhost:3100/api/docs. PostgreSQL local sur 127.0.0.1:55432, volume jc-foundation_jc_data. Les valeurs de développement sont fournies par défaut. Ne jamais les réutiliser pour l’hébergement. Chaque application a son .env.example. Le démarrage API en développement applique les migrations au seul DSN local par défaut. Avec une autre base, définir DATABASE_URL, contrôler la cible puis lancer pnpm db:migrate.
 
-## Architecture
-
-| Dossier | Rôle |
-|---|---|
-| `src/game/crypto` | Algorithmes (`CipherAlgorithm`) + registre. V1 : César. Ajouter un algorithme = l'enregistrer. |
-| `src/game/engine` | Modèle de mission, normalisation des réponses, déblocage, vue client. |
-| `src/game/content` | Données : campagne `operationCesar.ts` (15 missions), entraînement libre (jeu d'origine). |
-| `src/game/progress` | Modèle de progression + persistance `localStorage` (protégée). |
-| `src/services/api` | Contrat `GameApi`, `localGameApi` (V1), `httpGameApi` (future API ASP.NET Core). |
-| `src/cinematics` | Personnages, cinématique d'introduction (script + timeline GSAP), indépendante du moteur. |
-| `src/screens` | Accueil, QG, terminal, mission accomplie, entraînement, paramètres. |
-| `src/ui` | Design system (tokens, composants, visuels SVG provisoires). |
-| `src/pwa` | Service worker (template) et enregistrement. |
-
-### Intégration de l'API .NET
-
-Les endpoints attendus sont documentés dans `src/services/api/contracts.ts`. Pour basculer :
-
-```
-VITE_API_MODE=http
-VITE_API_BASE_URL=https://votre-api
+```sh
+pnpm dev:game
+pnpm dev:admin
+pnpm dev:api
+pnpm lint
+pnpm typecheck
+pnpm test
+pnpm build
+pnpm exec playwright install chromium
+pnpm test:e2e
 ```
 
-Le client ne reçoit jamais le texte clair ni les clés cachées ; `/api/*` n'est jamais mis en cache par le service worker.
+Les trois commandes dev individuelles sont des alternatives. Sans Docker utiliser dev:game. Pour compiler une seule application, pnpm --filter @jc/game build, idem avec @jc/admin ou @jc/api. Après compilation et migration, node infrastructure/scripts/check-api.mjs lance et teste le serveur local sur port libre 3100. Si déjà lancé, node tests/api.mjs. Tester la PWA de production via pnpm --filter @jc/game preview.
 
-## Règles conservées
+## Continuité
+Le mode local est le mode livré. L'ancien mode HTTP optionnel des énigmes ne correspond pas au nouveau catalogue. Conserver les clés jc.progress.v1 et jc.settings.v1 et la même origine. Paramètres → Récit → Version du prologue permet de revenir à l'original.
 
-- César sur A–Z uniquement ; espaces et ponctuation inchangés (comme `legacy/main.js`).
-- Entraînement libre = jeu d'origine (10 mots, décalage affiché, bouton Solution, validation trim + majuscules). Seul changement : décalage tiré entre 1 et 25 (26 laissait le mot inchangé).
-- Campagne : majuscules, accents et ponctuation ignorés à la validation (seules les lettres comptent).
-
-## Parcours d'un nouveau joueur
-
-Cinématique → proposition d'initiation (une seule fois, refusable) → initiation en 3 étapes (`#/initiation`) → mission 1 (KHOOR → HELLO) → suite de la campagne. L'initiation se relance depuis les paramètres ou le panneau Indices du terminal ; son achèvement est enregistré localement (`tutorialDone`), sans score ni déblocage.
-
-## Ressources graphiques (`public/assets/cinematics/`)
-
-Les images proviennent d'une planche de conception (~560 × 310 px, libellés « PLAN X » intégrés).
-
-| Fichier | Usage |
-|---|---|
-| `helios_portrait.webp` | Portrait d'HÉLIOS recadré sur le visage (cartouche exclu) : comptes rendus, initiation. |
-| `intro_city_night.webp` | Plan 1, recadré sous le libellé ; ondes et réticule posés sur la tour. |
-| `intro_operations_room.webp` | Plan 2, recadré sous le libellé. |
-| `intro_helios_briefing.webp` | Plan 3, recadré sur HÉLIOS (libellé, bande inférieure et interlocuteur exclus). |
-| `intro_cipher_terminal.webp` | Plan 4, uniquement flouté en arrière-plan (son texte chiffré est factice). |
-| `mission13_building_reference.webp` | **Non utilisé** : 6 fenêtres allumées sur la façade (+1 ambiguë), l'énigme en exige 8. Le visuel SVG est conservé. |
-| `tutorial_`, `training_`, `mission01_visual_reference.webp` | Références de direction artistique uniquement. |
-
-Recadrages et cadrages : `src/cinematics/intro/script.ts` (`backdrops`) et `src/cinematics/characters.ts` (`portrait.crop`). En portrait, les décors sont présentés en bande cinéma sur fond flou pour éviter un agrandissement excessif.
-
-## Ressources encore à fournir
-
-- Décors en haute définition (≥ 1920 px de large) sans libellés : les fichiers actuels sont agrandis ~2,6× sur un écran 1440 px.
-- Une façade de mission 13 comportant exactement 8 fenêtres allumées sans ambiguïté.
-- **Voix off** : `script.ts` → `dialogue[].voice`.
-- **Sons** (sinon synthèse Web Audio) : `src/audio/sfx.ts` → `SOUND_FILES`.
+## Dossier de conception
+- Audits [technique](docs/audit/TECHNICAL_AUDIT.md), [UX](docs/audit/UX_AUDIT.md), [cinématique](docs/audit/CINEMATIC_AUDIT.md), [produit](docs/audit/PRODUCT_AUDIT.md)
+- [Mesures et limites](docs/audit/RESULTS.md), [architecture](docs/architecture/README.md), [API](docs/api/README.md), [livraison et repli](docs/deployment/README.md)
+- [Storyboard](docs/cinematics/STORYBOARD.md), [personnages et feuille de route](docs/game-design/ROADMAP.md)

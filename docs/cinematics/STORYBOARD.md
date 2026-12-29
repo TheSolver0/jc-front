@@ -1,0 +1,18 @@
+# L’œil de papier · découpage retenu
+Les photons rouges désignent le canal surveillé. Les formes ivoire sont des découpes dans le dossier. Le spectateur passe du point de vue de la surveillance à celui de la personne observée. Les répliques sont sous-titrées, sans voix synthétique.
+
+|Temps et durée|Cadre, sujet et action|Premier plan et fond|Caméra, mouvement et raccord|Texte affiché et son|Émotion|
+|---|---|---|---|---|---|
+|0–3,6 · 3,6 s|Très gros plan frontal. Une fente s'ouvre, l’iris cherche puis ferme le champ.|Cils de papier suggérés par le bord, collines à l’encre et trame bleue.|Fixe. Déplacement latéral de la pupille puis coupe sur le cercle lunaire.|STATION 4 / CANAL 7 · « Quelqu’un écoute. » Parasite court puis balais.|Inquiétude immédiate|
+|3,6–8 · 4,4 s|Plan large du viaduc. Un train traverse la ville sous un carton à l'indicatif réel.|Fenêtres alternées et phare, immeubles en retrait, éclats du fleuve.|Travelling différentiel horizontal. La lune reste fixe. Coupe sur le vrai poste d’observation.|VEILLE · « Le train de nuit vient de passer. » Souffle et cadence métallique.|Reconnaissance de son propre dossier|
+|8–12 · 4 s|L'agent minuscule s’arrête au centre du pont. Le faisceau le trouve.|Palmes rouges, arches et silhouette, ville déchirée et lune pupille.|Avancée de 5,5 %, balayage solidaire de l'iris. Fermeture circulaire au plan suivant.|« On a reçu cinq lettres. Sur notre propre canal. » Verrouillage et montée des cordes.|Soupçon, proximité du danger|
+|12–16 · 4 s|Le regard revient, désormais adressé au joueur.|Iris strié et montagnes immobiles.|Ouverture puis fermeture de l'iris, cadrage central même en portrait.|HÉLIOS · « {{agent.codename}}, vous êtes toujours là ? » Accent musical isolé.|Responsabilité personnelle|
+|16–20 · 4 s|Carton d'affectation et premier message.|JC vermillon, nom de campagne et KHOOR, fond encre.|Plan fixe en fondu court. Passage à l'offre ou au jeu, sans second générique.|« Bien. À vous de lire. » Double bip et résonance qui s'éteint.|Envie de répondre|
+
+## Mise en œuvre
+Le temps de référence est celui du lecteur. Les médias se recalibrent au-delà de 150 ms d'écart, sans garantie image par image. Une scène cumule ses calques dans l'ordre du tableau. Vidéo muette et piste voix séparée permettent le mix. Les cues ponctuels ne sont pas rattrapés après un grand saut. Pour une campagne, créer un Film stable, passer les variables Identity et fournir un callback de sortie. Les médias doivent être autorisés, locaux et suffisamment courts. Les six variables sont du texte, sans injection HTML. L’avatar du studio est un symbole, le rang et le matricule restent des valeurs invité tant que le profil ne les fournit pas.
+
+Studio de développement, choisir le film, le format, le plan et le temps. Rejouer le plan repart de son début et continue la séquence. Tester « INVITÉ », un indicatif long et le mode réduit. La perte de visibilité suspend la lecture. En cas de blocage audio du navigateur, activer le son après un geste. Échap et Ignorer rendent le contrôle. Version originale disponible dans Paramètres, Récit.
+
+## Provenance
+Images A, B et C créées pour JC via ImageGen, conversion WebP, art vectoriel dessiné en code. Musique instrumentale originale créée avec Sound pour cette séquence, dérivé MP3 mono 64 kbit/s. Les exports d'étude reprennent la musique seule. Bruitages en jeu issus du synthétiseur Web Audio existant. Aucune voix enregistrée. Conserver les originaux hors du build. Avant diffusion commerciale, archiver les conditions applicables et les justificatifs des éléments historiques, notamment les planches V1. Ne pas publier les mentions de plan des références.

@@ -1,0 +1,26 @@
+body {
+  background: var(--night-950);
+  color: #def8f7;
+  font: 16px system-ui;
+}
+main {
+  margin: 10vh auto;
+  width: min(90%, 760px);
+}
+section {
+  background: var(--night-850);
+  padding: 2rem;
+  border-left: 3px solid #80dcd2;
+}
+small,
+span {
+  color: #80dcd2;
+}
+button {
+  font: inherit;
+  padding: 0.7em 1em;
+  border: none;
+  background: #80dcd2;
+  color: var(--night-950);
+  cursor: pointer;
+}

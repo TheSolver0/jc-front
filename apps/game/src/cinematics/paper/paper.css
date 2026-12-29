@@ -1,0 +1,58 @@
+.paper-ticket,
+.paper-dispatch {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  text-align: center;
+  max-width: 96%;
+  overflow-wrap: anywhere;
+}
+.paper-ticket {
+  top: 26%;
+  background: #ffedce;
+  color: #111226;
+  padding: 8px 18px;
+  transform: translate(-50%, -50%) rotate(-4deg);
+  box-shadow: 5px 4px #0a1138;
+  font: bold clamp(13px, 2.5cqw, 28px) monospace;
+  width: max-content;
+}
+.paper-dispatch {
+  display: grid;
+  gap: 1.4cqh;
+  justify-items: center;
+  font: 12px monospace;
+  width: 95%;
+  top: 45%;
+}
+.paper-dispatch strong {
+  font:
+    900 min(29cqh, 40cqw)/0.92 Georgia,
+    serif;
+  color: #ff3827;
+  letter-spacing: -0.09em;
+  padding-right: 0.09em;
+}
+.paper-dispatch em {
+  font:
+    500 clamp(17px, 4cqh, 38px) "IBM Plex Sans Condensed",
+    sans-serif;
+  text-transform: uppercase;
+  letter-spacing: 0.15em;
+}
+.paper-dispatch code {
+  font: clamp(15px, 3.7cqh, 36px) monospace;
+  letter-spacing: 0.45em;
+  border-block: 1px solid #ffdcbc77;
+  padding: 0.3em 0 0.3em 0.45em;
+}
+.jc-stage:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse, transparent 48%, #04061399),
+    repeating-linear-gradient(23deg, #fff04a06 0 1px, transparent 2px 4px);
+  pointer-events: none;
+}
