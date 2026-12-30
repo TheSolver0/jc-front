@@ -19,6 +19,8 @@ model Account {
  snapshot String?
  savedAt DateTime?
  sessions Session[]
+ ownedRoom Room?
+ membership RoomMember?
 }
 model Session {
  digest String @id
@@ -26,4 +28,24 @@ model Session {
  account Account @relation(fields:[login],references:[login],onDelete:Cascade)
  expires DateTime
  @@index([expires])
+}
+model Room {
+ code String @id
+ ownerLogin String @unique
+ owner Account @relation(fields:[ownerLogin],references:[login],onDelete:Cascade)
+ createdAt DateTime @default(now())
+ members RoomMember[]
+}
+model RoomMember {
+ id String @id
+ login String @unique
+ account Account @relation(fields:[login],references:[login],onDelete:Cascade)
+ roomCode String
+ room Room @relation(fields:[roomCode],references:[code],onDelete:Cascade)
+ alias String
+ avatar String
+ ready Boolean @default(false)
+ joinedAt DateTime @default(now())
+ seenAt DateTime @default(now())
+ @@index([roomCode])
 }
