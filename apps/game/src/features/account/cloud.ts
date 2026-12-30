@@ -1,5 +1,6 @@
 import { parseProgress } from "../../game/progress/transfer";
 import type { PlayerProgress } from "../../game/progress/model";
+import type { RoomView } from "@jc/contracts";
 
 const base =
   import.meta.env.VITE_ACCOUNT_API ||
@@ -43,10 +44,14 @@ async function request(path: string, method: string, body?: unknown) {
     }
     if (res.status === 409)
       throw Error(
-        path === "register"
-          ? "Cet identifiant est indisponible."
-          : "La partie distante a changé. Actualisez avant de choisir.",
+        path.startsWith("rooms/")
+          ? "Le salon est complet ou a changé. Actualisez avant de réessayer."
+          : path === "register"
+            ? "Cet identifiant est indisponible."
+            : "La partie distante a changé. Actualisez avant de choisir.",
       );
+    if (res.status === 404 && path.startsWith("rooms/"))
+      throw Error("Salon ou invitation introuvable.");
     if (res.status === 429)
       throw Error("Trop de tentatives. Patientez une minute.");
     if (
@@ -114,4 +119,43 @@ export async function sync(upload?: {
     savedAt: value.savedAt,
     progress: value.snapshot === null ? null : parseProgress(value.snapshot),
   };
+}
+type RoomAction =
+  | { action: "create"; alias: string; avatar: string }
+  | { action: "join"; code: string; alias: string; avatar: string }
+  | { action: "ready"; code: string; ready: boolean }
+  | { action: "leave"; code: string };
+
+function roomView(value: unknown): RoomView {
+  const room = value as RoomView;
+  if (
+    !room ||
+    !/^[A-F0-9]{16}$/.test(room.code) ||
+    room.capacity !== 4 ||
+    !Array.isArray(room.members) ||
+    room.members.length > room.capacity ||
+    !room.members.some((m) => m.id === room.selfId) ||
+    !room.members.every(
+      (m) =>
+        typeof m.id === "string" &&
+        typeof m.alias === "string" &&
+        ["owl", "fox", "raven", "moth"].includes(m.avatar) &&
+        typeof m.online === "boolean" &&
+        typeof m.ready === "boolean" &&
+        typeof m.host === "boolean",
+    )
+  )
+    throw Error("Données de salon invalides.");
+  return room;
+}
+export async function roomStatus(): Promise<RoomView | null> {
+  const result = await request("rooms/status", "POST");
+  return result.room === null ? null : roomView(result.room);
+}
+export async function roomAction({
+  action,
+  ...body
+}: RoomAction): Promise<RoomView | null> {
+  const result = await request("rooms/" + action, "POST", body);
+  return action === "leave" ? null : roomView(result);
 }

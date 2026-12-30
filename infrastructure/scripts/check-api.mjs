@@ -22,15 +22,16 @@ try {
     await sleep(500);
   }
   await import("../../tests/api.mjs");
-  const recovery = spawn(
-    process.execPath,
-    ["apps/api/scripts/check-recovery.cjs"],
-    { stdio: "inherit" },
-  );
+  const script = process.argv.includes("--rooms")
+    ? "check-rooms.cjs"
+    : "check-recovery.cjs";
+  const verification = spawn(process.execPath, ["apps/api/scripts/" + script], {
+    stdio: "inherit",
+  });
   await new Promise((resolve, reject) => {
-    recovery.once("error", reject);
-    recovery.once("exit", (code) =>
-      code === 0 ? resolve() : reject(Error("Recette récupération échouée")),
+    verification.once("error", reject);
+    verification.once("exit", (code) =>
+      code === 0 ? resolve() : reject(Error("Recette API échouée : " + script)),
     );
   });
 } finally {

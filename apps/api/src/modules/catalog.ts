@@ -68,8 +68,9 @@ export class CatalogController {
   }
 }
 import { Accounts, AccountController } from "./accounts";
+import { Rooms, RoomController } from "./rooms";
 @Module({
-  controllers: [CatalogController, AccountController],
-  providers: [Database, Accounts],
+  controllers: [CatalogController, AccountController, RoomController],
+  providers: [Database, Accounts, Rooms],
 })
 export class CatalogModule {}
