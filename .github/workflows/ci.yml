@@ -15,5 +15,8 @@ jobs:
       - run: pnpm lint && pnpm typecheck && pnpm test && pnpm build
       - run: docker compose up -d --wait
       - run: pnpm db:migrate && node infrastructure/scripts/check-api.mjs
+      - run: node infrastructure/scripts/check-api.mjs --rooms
+        env:
+          JC_TEST_PORT: 3101
       - run: pnpm exec playwright install --with-deps chromium
       - run: pnpm test:e2e
