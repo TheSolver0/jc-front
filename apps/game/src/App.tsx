@@ -1,3 +1,4 @@
+import { useText } from "./app/i18n";
 import { lazy, Suspense, useEffect, useState } from "react";
 import { GameProvider } from "./app/GameProvider";
 import { useRoute } from "./app/router";
@@ -75,19 +76,20 @@ function Screens() {
 }
 
 function UpdateToast() {
+  const t = useText();
   const [apply, setApply] = useState<(() => void) | null>(null);
   useEffect(() => registerServiceWorker((fn) => setApply(() => fn)), []);
   if (!apply) return null;
   return (
     <div className="toast" role="status">
-      <p>Une nouvelle version du terminal est disponible.</p>
+      <p>{t("Une nouvelle version du terminal est disponible.")}</p>
       <Button variant="primary" onClick={apply}>
-        Mettre à jour
+        {t("Mettre à jour")}
       </Button>
       <Button
         variant="ghost"
         icon="close"
-        aria-label="Plus tard"
+        aria-label={t("Plus tard")}
         onClick={() => setApply(null)}
       />
     </div>

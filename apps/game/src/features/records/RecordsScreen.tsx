@@ -1,3 +1,4 @@
+import { useText } from "../../app/i18n";
 import { useEffect, useState } from "react";
 import type { CompetitionStats } from "@jc/contracts";
 import { useGame } from "../../app/GameProvider";
@@ -16,6 +17,7 @@ import "../matches/matches.css";
 import "./records.css";
 import { sandboxState } from "../shop/ShopScreen";
 export function RecordsScreen() {
+  const t = useText();
   const { progress } = useGame();
   const count = profile(progress).completed;
   const solo = Object.values(
@@ -36,7 +38,7 @@ export function RecordsScreen() {
       const store = await sandboxState().catch(() => null);
       setArchive(!!store?.owned.includes("archive_insignia"));
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Liaison indisponible.");
+      setError(e instanceof Error ? e.message : t("Liaison indisponible."));
     } finally {
       setBusy(false);
     }
@@ -46,46 +48,46 @@ export function RecordsScreen() {
   }, []);
   const medals = [
     {
-      name: "Première interception",
-      text: "Déchiffrer la mission 1",
+      name: t("Première interception"),
+      text: t("Déchiffrer la mission 1"),
       unlocked: count >= 1,
       symbol: "Ⅰ",
     },
     {
-      name: "Sang-froid",
-      text: "Terminer une mission sans indice",
+      name: t("Sang-froid"),
+      text: t("Terminer une mission sans indice"),
       unlocked: solo.some((m) => !!m.completedAt && m.hintsRevealed === 0),
       symbol: "◇",
     },
     {
-      name: "Analyste",
-      text: "Terminer 5 missions",
+      name: t("Analyste"),
+      text: t("Terminer 5 missions"),
       unlocked: count >= 5,
       symbol: "Ⅴ",
     },
     {
-      name: "Dossier ARGUS",
-      text: "Terminer les 15 missions",
+      name: t("Dossier ARGUS"),
+      text: t("Terminer les 15 missions"),
       unlocked: count >= 15,
       symbol: "ⅩⅤ",
     },
     {
-      name: "Sur la ligne",
-      text: "Terminer une manche multijoueur",
+      name: t("Sur la ligne"),
+      text: t("Terminer une manche multijoueur"),
       unlocked: (stats?.played ?? 0) >= 1,
       symbol: "◎",
       remote: true,
     },
     {
-      name: "Cinq interceptions",
-      text: "Marquer 500 points dans une manche",
+      name: t("Cinq interceptions"),
+      text: t("Marquer 500 points dans une manche"),
       unlocked: (stats?.bestScore ?? 0) >= 500,
       symbol: "✦",
       remote: true,
     },
     {
-      name: "Insigne des archives",
-      text: "Valider une commande sandbox",
+      name: t("Insigne des archives"),
+      text: t("Valider une commande sandbox"),
       unlocked: archive,
       symbol: "✦",
       remote: true,
@@ -95,13 +97,13 @@ export function RecordsScreen() {
   return (
     <div className="screen rooms records">
       <TopBar
-        eyebrow="JC · Dossier de carrière"
-        title="Palmarès"
+        eyebrow={t("JC · Dossier de carrière")}
+        title={t("Palmarès")}
         onBack={() => navigate({ name: "home" })}
       />
       <main className="screen__content rooms__content screen-enter">
         <section className="rooms__panel">
-          <h1>Décorations</h1>
+          <h1>{t("Décorations")}</h1>
           <div className="records__medals">
             {medals.map((m) => (
               <article
@@ -114,17 +116,17 @@ export function RecordsScreen() {
                     {"sandbox" in m && m.sandbox
                       ? "Sandbox"
                       : m.remote
-                        ? "Compétition"
-                        : "Campagne"}
+                        ? t("Compétition")
+                        : t("Campagne")}
                   </span>
                   <h2>{m.name}</h2>
                   <p>{m.text}</p>
                   <span className="label label--cyan">
                     {m.unlocked
-                      ? "Débloquée"
+                      ? t("Débloquée")
                       : m.remote && !stats
-                        ? "Compte requis"
-                        : "Verrouillée"}
+                        ? t("Compte requis")
+                        : t("Verrouillée")}
                   </span>
                 </div>
               </article>
@@ -133,12 +135,14 @@ export function RecordsScreen() {
         </section>
         {(import.meta.env.DEV || import.meta.env.VITE_ACCOUNT_API) && (
           <section className="rooms__panel">
-            <h1>Compétitions</h1>
+            <h1>{t("Compétitions")}</h1>
             {!currentLogin() ? (
               <>
-                <p>Connectez-vous pour consulter vos résultats en ligne.</p>
+                <p>
+                  {t("Connectez-vous pour consulter vos résultats en ligne.")}
+                </p>
                 <Button onClick={() => navigate({ name: "settings" })}>
-                  Connexion
+                  {t("Connexion")}
                 </Button>
               </>
             ) : (
@@ -147,9 +151,9 @@ export function RecordsScreen() {
                   <>
                     <div className="records__metrics">
                       {[
-                        [stats.played, "Manches"],
-                        [stats.points, "Points"],
-                        [stats.bestScore, "Meilleur score"],
+                        [stats.played, t("Manches")],
+                        [stats.points, t("Points")],
+                        [stats.bestScore, t("Meilleur score")],
                       ].map(([value, label]) => (
                         <div key={label}>
                           <strong>{value}</strong>
@@ -178,9 +182,11 @@ export function RecordsScreen() {
                           }
                         }}
                       />{" "}
-                      Afficher mon indicatif et mes scores au classement général
+                      {t(
+                        "Afficher mon indicatif et mes scores au classement général",
+                      )}
                     </label>
-                    <h2>Classement général · 20 premiers</h2>
+                    <h2>{t("Classement général · 20 premiers")}</h2>
                     {stats.leaderboard.length ? (
                       <ol className="records__list">
                         {stats.leaderboard.map((p, i) => (
@@ -193,16 +199,17 @@ export function RecordsScreen() {
                         ))}
                       </ol>
                     ) : (
-                      <p>Aucun score publié.</p>
+                      <p>{t("Aucun score publié.")}</p>
                     )}
-                    <h2>Dernières manches</h2>
+                    <h2>{t("Dernières manches")}</h2>
                     {history.length ? (
                       <ul className="records__list">
                         {history.map((h) => (
                           <li key={h.id}>
                             <span>
-                              {new Date(h.at).toLocaleDateString("fr-FR")} ·
-                              Place {h.rank}/{h.players}
+                              {new Date(h.at).toLocaleDateString("fr-FR")}
+                              {t(" · Place ")}
+                              {h.rank}/{h.players}
                             </span>
                             <Button
                               variant="ghost"
@@ -216,12 +223,12 @@ export function RecordsScreen() {
                         ))}
                       </ul>
                     ) : (
-                      <p>Aucune manche terminée.</p>
+                      <p>{t("Aucune manche terminée.")}</p>
                     )}
                   </>
                 )}
                 <Button disabled={busy} onClick={refresh}>
-                  Actualiser
+                  {t("Actualiser")}
                 </Button>
               </>
             )}

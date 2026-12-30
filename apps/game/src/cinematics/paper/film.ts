@@ -20,7 +20,7 @@ export function identity(
     mission: { title: mission },
   };
 }
-export function paper(light: boolean): Film {
+export function paper(light: boolean,language:'fr'|'en'='fr'): Film {
   const city = {
     kind: "image" as const,
     src: light ? small : large,
@@ -44,14 +44,14 @@ export function paper(light: boolean): Film {
         seconds: 3.6,
         layers: [{ kind: "art", render: Watch }],
         speaker: "STATION 4  /  CANAL 7",
-        caption: "Quelqu’un écoute.",
+        caption: language==="en"?"Someone is listening.":"Quelqu’un écoute.",
       },
       {
         name: "Le courrier",
         seconds: 4.4,
         layers: [{ kind: "art", render: Train }],
         speaker: "VEILLE",
-        caption: "Le train de nuit vient de passer.",
+        caption: language==="en"?"The night train has just passed.":"Le train de nuit vient de passer.",
       },
       {
         name: "Le pont",
@@ -61,7 +61,7 @@ export function paper(light: boolean): Film {
           { kind: "art", render: Shutters },
         ],
         speaker: "VEILLE",
-        caption: "On a reçu cinq lettres. Sur notre propre canal.",
+        caption: language==="en"?"Five letters. On our own channel.":"On a reçu cinq lettres. Sur notre propre canal.",
       },
       {
         name: "L’appel",
@@ -69,7 +69,7 @@ export function paper(light: boolean): Film {
         transition: "iris",
         layers: [{ kind: "art", render: Watch }],
         speaker: "HÉLIOS",
-        caption: "{{agent.codename}}, vous êtes toujours là ?",
+        caption: language==="en"?"{{agent.codename}}, are you still there?":"{{agent.codename}}, vous êtes toujours là ?",
       },
       {
         name: "Le poste",
@@ -77,7 +77,7 @@ export function paper(light: boolean): Film {
         transition: "fade",
         layers: [{ kind: "art", render: Dispatch }],
         speaker: "HÉLIOS",
-        caption: "Bien. À vous de lire.",
+        caption: language==="en"?"Good. Your turn to read.":"Bien. À vous de lire.",
       },
     ],
   };

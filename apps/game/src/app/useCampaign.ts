@@ -24,6 +24,7 @@ export function useCampaign(campaignId: string): CampaignState {
 
   useEffect(() => {
     let alive = true;
+    setError(null);
     api
       .getCampaign(campaignId)
       .then((c) => alive && setCampaign(c))
@@ -35,17 +36,23 @@ export function useCampaign(campaignId: string): CampaignState {
 
   return useMemo(() => {
     const completed = completedSet(progress, campaignId);
-    const missions = campaign?.missions ?? [];
+    const current = campaign?.id === campaignId ? campaign : null;
+    const missions = current?.missions ?? [];
     const isUnlocked = (id: string) => {
       const m = missions.find((x) => x.id === id);
       return !!m && m.requires.every((r) => completed.has(r));
     };
-    const next = missions.find((m) => !completed.has(m.id) && isUnlocked(m.id)) ?? null;
+    const next =
+      missions.find((m) => !completed.has(m.id) && isUnlocked(m.id)) ?? null;
     const lastId = progress.campaigns[campaignId]?.lastMissionId;
-    const resume = next ?? missions.find((m) => m.id === lastId) ?? missions[missions.length - 1] ?? null;
+    const resume =
+      next ??
+      missions.find((m) => m.id === lastId) ??
+      missions[missions.length - 1] ??
+      null;
     const completedCount = missions.filter((m) => completed.has(m.id)).length;
     return {
-      campaign,
+      campaign: current,
       error,
       completed,
       isUnlocked,

@@ -1,4 +1,10 @@
-import { useEffect, useRef, type ButtonHTMLAttributes, type ReactNode } from "react";
+import { useText } from "../app/i18n";
+import {
+  useEffect,
+  useRef,
+  type ButtonHTMLAttributes,
+  type ReactNode,
+} from "react";
 import { sfx } from "../audio/sfx";
 import { Icon, type IconName } from "./Icon";
 
@@ -72,7 +78,11 @@ export function Frame({
     <Tag className={`frame ${accent ? `frame--${accent}` : ""} ${className}`}>
       {(label || aside) && (
         <header className="frame__head">
-          {typeof label === "string" ? <span className="label">{label}</span> : label}
+          {typeof label === "string" ? (
+            <span className="label">{label}</span>
+          ) : (
+            label
+          )}
           {aside}
         </header>
       )}
@@ -81,7 +91,15 @@ export function Frame({
   );
 }
 
-export function Meter({ total, done, current }: { total: number; done: (i: number) => boolean; current?: number }) {
+export function Meter({
+  total,
+  done,
+  current,
+}: {
+  total: number;
+  done: (i: number) => boolean;
+  current?: number;
+}) {
   return (
     <div className="meter" aria-hidden="true">
       {Array.from({ length: total }, (_, i) => (
@@ -110,7 +128,14 @@ export function TopBar({
 }) {
   return (
     <header className="topbar">
-      {onBack && <Button variant="ghost" icon="back" onClick={onBack} aria-label={backLabel} />}
+      {onBack && (
+        <Button
+          variant="ghost"
+          icon="back"
+          onClick={onBack}
+          aria-label={backLabel}
+        />
+      )}
       <div className="topbar__title">
         {eyebrow && <span className="label label--cyan">{eyebrow}</span>}
         <h1>{title}</h1>
@@ -132,6 +157,7 @@ export function Sheet({
   onClose: () => void;
   children: ReactNode;
 }) {
+  const t = useText();
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const prev = document.activeElement as HTMLElement | null;
@@ -146,11 +172,23 @@ export function Sheet({
   return (
     <>
       <div className="sheet-scrim" onClick={onClose} />
-      <div className="sheet" role="dialog" aria-modal="true" aria-label={title} tabIndex={-1} ref={ref}>
+      <div
+        className="sheet"
+        role="dialog"
+        aria-modal="true"
+        aria-label={title}
+        tabIndex={-1}
+        ref={ref}
+      >
         <div className="sheet__head">
           {icon && <Icon name={icon} />}
           <h2>{title}</h2>
-          <Button variant="ghost" icon="close" onClick={onClose} aria-label="Fermer" />
+          <Button
+            variant="ghost"
+            icon="close"
+            onClick={onClose}
+            aria-label={t("Fermer")}
+          />
         </div>
         <div className="sheet__body">{children}</div>
       </div>
@@ -158,13 +196,20 @@ export function Sheet({
   );
 }
 
-export function SoundToggle({ on, onToggle }: { on: boolean; onToggle: () => void }) {
+export function SoundToggle({
+  on,
+  onToggle,
+}: {
+  on: boolean;
+  onToggle: () => void;
+}) {
+  const t = useText();
   return (
     <Button
       variant="ghost"
       icon={on ? "sound" : "mute"}
       onClick={onToggle}
-      aria-label={on ? "Couper le son" : "Activer le son"}
+      aria-label={on ? t("Couper le son") : t("Activer le son")}
       aria-pressed={on}
       silent
     />

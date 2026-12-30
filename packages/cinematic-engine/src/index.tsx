@@ -52,6 +52,7 @@ type Props = {
   reduced: boolean;
   onFinish: () => void;
   studio?: boolean;
+  language?: "fr" | "en";
   children?: ReactNode;
 };
 export function Player({
@@ -61,6 +62,7 @@ export function Player({
   reduced,
   onFinish,
   studio,
+  language = "fr",
   children,
 }: Props) {
   const clock = useMemo(() => timeline(film.scenes), [film]);
@@ -203,13 +205,31 @@ export function Player({
       )}
       <div className="jc-controls">
         <button onClick={() => (done ? restart() : play(!playing))}>
-          {done ? "Rejouer" : playing ? "Pause" : "Lire"}
+          {done
+            ? language === "en"
+              ? "Replay"
+              : "Rejouer"
+            : playing
+              ? "Pause"
+              : language === "en"
+                ? "Play"
+                : "Lire"}
         </button>
         <button onClick={() => mute(!silent)} aria-pressed={silent}>
-          {silent ? "Activer le son" : "Muet"}
+          {silent
+            ? language === "en"
+              ? "Unmute"
+              : "Activer le son"
+            : language === "en"
+              ? "Mute"
+              : "Muet"}
         </button>
-        <button onClick={() => restart()}>Revoir</button>
-        <button onClick={onFinish}>Ignorer</button>
+        <button onClick={() => restart()}>
+          {language === "en" ? "Replay" : "Revoir"}
+        </button>
+        <button onClick={onFinish}>
+          {language === "en" ? "Skip" : "Ignorer"}
+        </button>
       </div>
       <progress value={time} max={clock.duration} aria-label="Avancement" />
       {studio && (

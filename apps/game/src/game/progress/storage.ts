@@ -1,4 +1,5 @@
 import { newProgress, type PlayerProgress } from "./model";
+import { CAMPAIGNS, DEFAULT_CAMPAIGN_ID } from "../content";
 
 /**
  * Persistance locale (localStorage). Toutes les lectures/écritures sont
@@ -11,6 +12,8 @@ const PREVIOUS_KEY = "jc.progress.previous.v1";
 const SETTINGS_KEY = "jc.settings.v1";
 
 export interface Settings {
+  campaignId: string;
+  language: "fr" | "en";
   sound: boolean;
   music: number;
   voice: number;
@@ -27,6 +30,8 @@ export interface Settings {
 }
 
 export const DEFAULT_SETTINGS: Settings = {
+  campaignId: DEFAULT_CAMPAIGN_ID,
+  language: "fr",
   sound: true,
   music: 0.65,
   voice: 1,
@@ -103,7 +108,9 @@ export function previousProgress() {
 export function replaceProgress(current: PlayerProgress, next: PlayerProgress) {
   const raw = localStorage.getItem(PROGRESS_KEY);
   if (raw !== JSON.stringify(current)) {
-    throw Error("La sauvegarde a changé. Rechargez la page avant de continuer.");
+    throw Error(
+      "La sauvegarde a changé. Rechargez la page avant de continuer.",
+    );
   }
   if (!valid(next)) throw Error("Progression incompatible");
   localStorage.setItem(PREVIOUS_KEY, raw);
@@ -122,6 +129,9 @@ export function clearProgress(): void {
 export function loadSettings(): Settings {
   const stored = read<Partial<Settings>>(SETTINGS_KEY);
   const settings = { ...DEFAULT_SETTINGS, ...stored };
+  if (!CAMPAIGNS.some((c) => c.id === settings.campaignId))
+    settings.campaignId = DEFAULT_CAMPAIGN_ID;
+  if (settings.language !== "en") settings.language = "fr";
   for (const key of ["volume", "music", "voice"] as const) {
     if (
       !Number.isFinite(settings[key]) ||

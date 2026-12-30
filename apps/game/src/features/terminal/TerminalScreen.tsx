@@ -1,3 +1,4 @@
+import { useText } from "../../app/i18n";
 import { track } from "../account/analytics";
 import {
   useCallback,
@@ -12,7 +13,7 @@ import { sfx } from "../../audio/sfx";
 import { useGame } from "../../app/GameProvider";
 import { navigate } from "../../app/router";
 import { useCampaign } from "../../app/useCampaign";
-import { DEFAULT_CAMPAIGN_ID } from "../../game/content";
+import { DEFAULT_CAMPAIGN_ID, campaignForMission } from "../../game/content";
 import { countLetters } from "../../game/engine/answer";
 import type { Hint, MissionView } from "../../game/engine/types";
 import type { AnswerResult } from "../../services/api";
@@ -31,7 +32,8 @@ type Tab = "brief" | "transmission";
 type MobileTool = "hints" | "notes" | null;
 
 export function TerminalScreen({ missionId }: { missionId: string }) {
-  const campaignId = DEFAULT_CAMPAIGN_ID;
+  const t = useText();
+  const campaignId = campaignForMission(missionId) ?? DEFAULT_CAMPAIGN_ID;
   const ref = useMemo(
     () => ({ campaignId, missionId }),
     [campaignId, missionId],
@@ -45,6 +47,9 @@ export function TerminalScreen({ missionId }: { missionId: string }) {
     settings,
     updateSettings,
   } = game;
+  useEffect(() => {
+    if (settings.campaignId !== campaignId) updateSettings({ campaignId });
+  }, [campaignId, settings.campaignId, updateSettings]);
   const camp = useCampaign(campaignId);
   const mp = game.missionProgress(campaignId, missionId);
   const isDesktop = useMediaQuery("(min-width: 960px)");
@@ -169,7 +174,7 @@ export function TerminalScreen({ missionId }: { missionId: string }) {
   if (loadError) {
     return (
       <div className="screen">
-        <TopBar title="Liaison interrompue" onBack={goHQ} />
+        <TopBar title={t("Liaison interrompue")} onBack={goHQ} />
         <div className="screen__content">
           <p>{loadError}</p>
         </div>
@@ -179,7 +184,7 @@ export function TerminalScreen({ missionId }: { missionId: string }) {
   if (!mission || !camp.campaign) {
     return (
       <div className="screen terminal-loading" aria-busy="true">
-        <span className="label label--cyan">Ouverture du canal…</span>
+        <span className="label label--cyan">{t("Ouverture du canal…")}</span>
       </div>
     );
   }
@@ -192,13 +197,14 @@ export function TerminalScreen({ missionId }: { missionId: string }) {
         />
         <div className="screen__content terminal-locked">
           <Icon name="lock" size={28} />
-          <h2>Accès refusé</h2>
+          <h2>{t("Accès refusé")}</h2>
           <p>
-            Cette transmission n'a pas encore été interceptée. Terminez les
-            missions précédentes.
+            {t(
+              "Cette transmission n'a pas encore été interceptée. Terminez les missions précédentes.",
+            )}
           </p>
           <Button variant="primary" onClick={goHQ}>
-            Quartier général
+            {t("Quartier général")}
           </Button>
         </div>
       </div>
@@ -225,7 +231,7 @@ export function TerminalScreen({ missionId }: { missionId: string }) {
   const notesPanel = (
     <div className="notes">
       <label className="label" htmlFor={`notes-${isDesktop ? "d" : "m"}`}>
-        Carnet de l'agent · conservé sur cet appareil
+        {t("Carnet de l'agent · conservé sur cet appareil")}
       </label>
       <textarea
         id={`notes-${isDesktop ? "d" : "m"}`}
@@ -237,7 +243,7 @@ export function TerminalScreen({ missionId }: { missionId: string }) {
             notes: e.target.value || undefined,
           });
         }}
-        placeholder="Hypothèses, lettres déjà trouvées…"
+        placeholder={t("Hypothèses, lettres déjà trouvées…")}
         rows={8}
         spellCheck={false}
       />
@@ -262,7 +268,7 @@ export function TerminalScreen({ missionId }: { missionId: string }) {
       <div
         className="terminal__tabs"
         role="tablist"
-        aria-label="Sections de la mission"
+        aria-label={t("Sections de la mission")}
       >
         <button
           role="tab"
@@ -270,9 +276,9 @@ export function TerminalScreen({ missionId }: { missionId: string }) {
           onClick={() => setTab("brief")}
           className="terminal__tab"
         >
-          Dossier
+          {t("Dossier")}
           {mission.enigma && (
-            <span className="terminal__tab-badge">Énigme</span>
+            <span className="terminal__tab-badge">{t("Énigme")}</span>
           )}
         </button>
         <button
@@ -281,12 +287,15 @@ export function TerminalScreen({ missionId }: { missionId: string }) {
           onClick={() => setTab("transmission")}
           className="terminal__tab"
         >
-          Transmission
+          {t("Transmission")}
         </button>
       </div>
 
       <div className="terminal__body">
-        <aside className="terminal__dossier" aria-label="Dossier de mission">
+        <aside
+          className="terminal__dossier"
+          aria-label={t("Dossier de mission")}
+        >
           <Dossier mission={mission} />
           <div className="terminal__to-transmission">
             <Button
@@ -295,7 +304,7 @@ export function TerminalScreen({ missionId }: { missionId: string }) {
               arrow
               onClick={() => setTab("transmission")}
             >
-              Ouvrir la transmission
+              {t("Ouvrir la transmission")}
             </Button>
           </div>
         </aside>
@@ -314,7 +323,7 @@ export function TerminalScreen({ missionId }: { missionId: string }) {
             >
               <header className="frame__head">
                 <span className="label label--cyan">
-                  Transmission interceptée
+                  {t("Transmission interceptée")}
                 </span>
                 <label className="transmission__toggle">
                   <input
@@ -322,7 +331,7 @@ export function TerminalScreen({ missionId }: { missionId: string }) {
                     checked={aligned}
                     onChange={(e) => setAligned(e.target.checked)}
                   />
-                  <span>Vue alignée</span>
+                  <span>{t("Vue alignée")}</span>
                 </label>
               </header>
               <div className="frame__body">
@@ -334,8 +343,8 @@ export function TerminalScreen({ missionId }: { missionId: string }) {
               </div>
               {mp.completedAt && (
                 <footer className="transmission__done">
-                  <Icon name="check" size={14} /> Déjà déchiffrée. Vous pouvez
-                  la rejouer.
+                  <Icon name="check" size={14} />
+                  {t(" Déjà déchiffrée. Vous pouvez la rejouer.")}
                 </footer>
               )}
             </section>
@@ -356,7 +365,7 @@ export function TerminalScreen({ missionId }: { missionId: string }) {
                 }}
               >
                 <Icon name="alphabet" size={18} />
-                <span>Alphabet</span>
+                <span>{t("Alphabet")}</span>
               </button>
               {!isDesktop && (
                 <>
@@ -367,7 +376,7 @@ export function TerminalScreen({ missionId }: { missionId: string }) {
                   >
                     <Icon name="hint" size={18} />
                     <span>
-                      Indices{" "}
+                      {t("Indices")}{" "}
                       <span className="mono">
                         {hints.length}/{mission.hintCount}
                       </span>
@@ -379,7 +388,7 @@ export function TerminalScreen({ missionId }: { missionId: string }) {
                     onClick={() => setTool("notes")}
                   >
                     <Icon name="notes" size={18} />
-                    <span>Carnet</span>
+                    <span>{t("Carnet")}</span>
                   </button>
                 </>
               )}
@@ -388,12 +397,12 @@ export function TerminalScreen({ missionId }: { missionId: string }) {
                 aria-live="off"
               >
                 {typed}/{total}
-                <span className="sr-only"> lettres saisies</span>
+                <span className="sr-only">{t(" lettres saisies")}</span>
               </span>
             </div>
             <div className="dock__row">
               <label htmlFor="answer" className="sr-only">
-                Message déchiffré
+                {t("Message déchiffré")}
               </label>
               <textarea
                 id="answer"
@@ -401,7 +410,7 @@ export function TerminalScreen({ missionId }: { missionId: string }) {
                 className="field dock__input"
                 rows={1}
                 value={answer}
-                placeholder="Saisissez le message en clair…"
+                placeholder={t("Saisissez le message en clair…")}
                 autoCapitalize="characters"
                 autoCorrect="off"
                 autoComplete="off"
@@ -424,7 +433,7 @@ export function TerminalScreen({ missionId }: { missionId: string }) {
                 disabled={!answer.trim() || status === "checking"}
                 silent
               >
-                <span className="dock__send-label">Transmettre</span>
+                <span className="dock__send-label">{t("Transmettre")}</span>
                 <Icon name="arrow" size={18} className="dock__send-icon" />
               </Button>
             </div>
@@ -434,23 +443,30 @@ export function TerminalScreen({ missionId }: { missionId: string }) {
               role="status"
             >
               {status === "error"
-                ? "Transmission rejetée : le texte ne correspond pas au message d'origine."
-                : "Majuscules, accents et ponctuation sont ignorés."}
+                ? t(
+                    "Transmission rejetée : le texte ne correspond pas au message d'origine.",
+                  )
+                : t("Majuscules, accents et ponctuation sont ignorés.")}
             </p>
           </form>
         </main>
 
         {isDesktop && (
-          <aside className="terminal__tools" aria-label="Outils de l'agent">
+          <aside
+            className="terminal__tools"
+            aria-label={t("Outils de l'agent")}
+          >
             <section>
               <h2 className="terminal__tools-h">
-                <Icon name="hint" size={16} /> Indices
+                <Icon name="hint" size={16} />
+                {t(" Indices")}
               </h2>
               {hintsPanel}
             </section>
             <section>
               <h2 className="terminal__tools-h">
-                <Icon name="notes" size={16} /> Carnet
+                <Icon name="notes" size={16} />
+                {t(" Carnet")}
               </h2>
               {notesPanel}
             </section>
@@ -459,12 +475,12 @@ export function TerminalScreen({ missionId }: { missionId: string }) {
       </div>
 
       {!isDesktop && tool === "hints" && (
-        <Sheet title="Indices" icon="hint" onClose={() => setTool(null)}>
+        <Sheet title={t("Indices")} icon="hint" onClose={() => setTool(null)}>
           {hintsPanel}
         </Sheet>
       )}
       {!isDesktop && tool === "notes" && (
-        <Sheet title="Carnet" icon="notes" onClose={() => setTool(null)}>
+        <Sheet title={t("Carnet")} icon="notes" onClose={() => setTool(null)}>
           {notesPanel}
         </Sheet>
       )}

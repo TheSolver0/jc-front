@@ -1,7 +1,11 @@
+import { useText } from "../../app/i18n";
 import { useState, type FormEvent } from "react";
 import { sfx } from "../../audio/sfx";
 import { navigate } from "../../app/router";
-import { newTrainingRound, type TrainingRound } from "../../game/content/training";
+import {
+  newTrainingRound,
+  type TrainingRound,
+} from "../../game/content/training";
 import { answersMatch, LEGACY_RULES } from "../../game/engine/answer";
 import { Button, Frame, TopBar } from "../../ui/components";
 import { AlphabetStrip } from "../terminal/AlphabetStrip";
@@ -12,9 +16,12 @@ import "./training.css";
  * bouton « Solution »), dans la nouvelle interface.
  */
 export function TrainingScreen() {
+  const t = useText();
   const [round, setRound] = useState<TrainingRound>(() => newTrainingRound());
   const [answer, setAnswer] = useState("");
-  const [state, setState] = useState<"idle" | "wrong" | "right" | "revealed">("idle");
+  const [state, setState] = useState<"idle" | "wrong" | "right" | "revealed">(
+    "idle",
+  );
   const [alphabet, setAlphabet] = useState(true);
   const [score, setScore] = useState(0);
 
@@ -39,30 +46,53 @@ export function TrainingScreen() {
 
   return (
     <div className="screen training">
-      <TopBar eyebrow="Hors campagne" title="Entraînement libre" onBack={() => navigate({ name: "home" })} />
+      <TopBar
+        eyebrow={t("Hors campagne")}
+        title={t("Entraînement libre")}
+        onBack={() => navigate({ name: "home" })}
+      />
       <div className="screen__content training__content screen-enter">
         <p className="training__intro">
-          Un mot chiffré, un décalage connu. Exercez-vous librement : rien n'est enregistré.
+          {t(
+            "Un mot chiffré, un décalage connu. Exercez-vous librement : rien n'est enregistré.",
+          )}
         </p>
 
-        <Frame label="Message codé" accent="cyan" aside={<span className="mono training__score">Réussites : {score}</span>}>
+        <Frame
+          label={t("Message codé")}
+          accent="cyan"
+          aside={
+            <span className="mono training__score">
+              {t("Réussites : ")}
+              {score}
+            </span>
+          }
+        >
           <p className="training__cipher mono">{round.ciphertext}</p>
           <div className="training__key">
-            <span className="label label--amber">Indice d'encodage</span>
-            <span className="mono">Décalage {round.shift}</span>
+            <span className="label label--amber">{t("Indice d'encodage")}</span>
+            <span className="mono">
+              {t("Décalage ")}
+              {round.shift}
+            </span>
           </div>
         </Frame>
 
         <div className="training__alpha">
-          <button type="button" className="training__alpha-toggle" onClick={() => setAlphabet((v) => !v)} aria-expanded={alphabet}>
-            {alphabet ? "Masquer l'alphabet" : "Afficher l'alphabet"}
+          <button
+            type="button"
+            className="training__alpha-toggle"
+            onClick={() => setAlphabet((v) => !v)}
+            aria-expanded={alphabet}
+          >
+            {alphabet ? t("Masquer l'alphabet") : t("Afficher l'alphabet")}
           </button>
           {alphabet && <AlphabetStrip />}
         </div>
 
         <form className="training__form" onSubmit={submit}>
           <label htmlFor="training-answer" className="label">
-            Entrez le message décodé
+            {t("Entrez le message décodé")}
           </label>
           <input
             id="training-answer"
@@ -80,29 +110,39 @@ export function TrainingScreen() {
             }}
           />
           <p className={`training__feedback is-${state}`} role="status">
-            {state === "wrong" && "Dommage, essayez encore."}
-            {state === "right" && "Bravo ! Vous avez trouvé la bonne réponse."}
+            {state === "wrong" && t("Dommage, essayez encore.")}
+            {state === "right" &&
+              t("Bravo ! Vous avez trouvé la bonne réponse.")}
             {state === "revealed" && (
               <>
-                Réponse correcte : <strong className="mono">{round.plaintext}</strong>
+                {t("Réponse correcte : ")}
+                <strong className="mono">{round.plaintext}</strong>
               </>
             )}
           </p>
           <div className="training__actions">
             {state === "right" ? (
               <Button variant="primary" arrow onClick={next}>
-                Nouveau message
+                {t("Nouveau message")}
               </Button>
             ) : (
               <>
-                <Button type="submit" variant="primary" disabled={!answer.trim()}>
-                  Envoyer
+                <Button
+                  type="submit"
+                  variant="primary"
+                  disabled={!answer.trim()}
+                >
+                  {t("Envoyer")}
                 </Button>
-                <Button variant="ghost" onClick={() => setState("revealed")} disabled={state === "revealed"}>
-                  Solution
+                <Button
+                  variant="ghost"
+                  onClick={() => setState("revealed")}
+                  disabled={state === "revealed"}
+                >
+                  {t("Solution")}
                 </Button>
                 <Button variant="ghost" onClick={next}>
-                  Passer
+                  {t("Passer")}
                 </Button>
               </>
             )}

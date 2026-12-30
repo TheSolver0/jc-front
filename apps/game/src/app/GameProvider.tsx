@@ -25,6 +25,8 @@ import {
   type Settings,
 } from "../game/progress/storage";
 import { gameApi, type GameApi } from "../services/api";
+import { englishLocalGameApi } from "../services/api/localGameApi";
+import { LanguageContext } from "./i18n";
 
 interface GameContextValue {
   api: GameApi;
@@ -84,7 +86,8 @@ export function GameProvider({ children }: { children: ReactNode }) {
     const root = document.documentElement;
     root.dataset.motion = reducedMotion ? "reduced" : "full";
     root.dataset.textSize = settings.textSize;
-  }, [reducedMotion, settings.textSize]);
+    root.lang = settings.language;
+  }, [reducedMotion, settings.textSize, settings.language]);
 
   const updateSettings = useCallback(
     (patch: Partial<Settings>) => setSettings((s) => ({ ...s, ...patch })),
@@ -177,7 +180,10 @@ export function GameProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo<GameContextValue>(
     () => ({
-      api: gameApi,
+      api:
+        settings.language === "en" && gameApi.mode === "local"
+          ? englishLocalGameApi
+          : gameApi,
       settings,
       updateSettings,
       progress,
@@ -205,7 +211,9 @@ export function GameProvider({ children }: { children: ReactNode }) {
 
   return (
     <GameContext.Provider value={value}>
-      {children}
+      <LanguageContext.Provider value={settings.language}>
+        {children}
+      </LanguageContext.Provider>
       {storageError && (
         <aside role="alert" className="toast">
           Sauvegarde locale indisponible. Gardez cet onglet ouvert.

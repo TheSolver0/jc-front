@@ -30,6 +30,7 @@ Les trois commandes dev individuelles sont des alternatives. Sans Docker utilise
 Le mode local est le mode livré. L'ancien mode HTTP optionnel des énigmes ne correspond pas au nouveau catalogue. Conserver les clés jc.progress.v1 et jc.settings.v1 et la même origine. Paramètres → Récit → Version du prologue permet de revenir à l'original.
 
 ## Dossier de conception
+- [Compétitions et palmarès](docs/game-design/COMPETITIONS.md), [contacts](docs/game-design/RESEAU.md), [campagnes et langues](docs/game-design/CAMPAGNES_LANGUES.md), [supervision et sandbox](docs/deployment/SUPERVISION.md)
 - [Salons privés](docs/game-design/SALONS.md), [comptes et sauvegardes distantes](docs/api/COMPTES.md)
 - [Profil et grades du QG](docs/game-design/PROFIL.md), [transfert et restauration des sauvegardes](docs/game-design/SAUVEGARDES.md)
 - Audits [technique](docs/audit/TECHNICAL_AUDIT.md), [UX](docs/audit/UX_AUDIT.md), [cinématique](docs/audit/CINEMATIC_AUDIT.md), [produit](docs/audit/PRODUCT_AUDIT.md)

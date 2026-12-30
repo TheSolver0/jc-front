@@ -1,3 +1,4 @@
+import { useText } from "../../app/i18n";
 import { useEffect, useState } from "react";
 import { currentLogin, currentSessionGeneration, request } from "./cloud";
 let consentLogin: string | null = null;
@@ -37,6 +38,7 @@ export function track(
     }).catch(() => {});
 }
 export function AnalyticsPreference({ login }: { login: string }) {
+  const t = useText();
   const [enabled, setEnabled] = useState<boolean | null>(null),
     [busy, setBusy] = useState(false),
     [error, setError] = useState("");
@@ -47,7 +49,7 @@ export function AnalyticsPreference({ login }: { login: string }) {
         if (active) setEnabled(value);
       })
       .catch(() => {
-        if (active) setError("Préférence de mesure indisponible.");
+        if (active) setError(t("Préférence de mesure indisponible."));
       });
     return () => {
       active = false;
@@ -68,20 +70,21 @@ export function AnalyticsPreference({ login }: { login: string }) {
             try {
               setEnabled(await getConsent(value));
             } catch {
-              setError("Préférence non enregistrée. Réessayez.");
+              setError(t("Préférence non enregistrée. Réessayez."));
               setEnabled(null);
             } finally {
               setBusy(false);
             }
           }}
         />{" "}
-        Participer aux statistiques du jeu
+        {t("Participer aux statistiques du jeu")}
       </label>
       <p>
-        Mesure des ouvertures du solo, sorties d’introduction et missions
-        déchiffrées. La désactivation efface les événements collectés.
+        {t(
+          "Mesure des ouvertures du solo, sorties d’introduction et missions déchiffrées. La désactivation efface les événements collectés.",
+        )}
       </p>
-      {busy && <p role="status">Enregistrement de la préférence…</p>}
+      {busy && <p role="status">{t("Enregistrement de la préférence…")}</p>}
       {error && (
         <>
           <p role="alert">{error}</p>
@@ -94,13 +97,13 @@ export function AnalyticsPreference({ login }: { login: string }) {
                 setEnabled(await getConsent());
                 setError("");
               } catch {
-                setError("Préférence de mesure indisponible.");
+                setError(t("Préférence de mesure indisponible."));
               } finally {
                 setBusy(false);
               }
             }}
           >
-            Actualiser la préférence
+            {t("Actualiser la préférence")}
           </button>
         </>
       )}

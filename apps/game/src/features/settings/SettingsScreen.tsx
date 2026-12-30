@@ -1,3 +1,4 @@
+import { useText } from "../../app/i18n";
 import { useState, type ReactNode } from "react";
 import { sfx } from "../../audio/sfx";
 import { useGame } from "../../app/GameProvider";
@@ -57,6 +58,7 @@ function Segmented<T extends string>({
 }
 
 export function SettingsScreen() {
+  const t = useText();
   const { settings, updateSettings, resetProgress, api } = useGame();
   const [confirmReset, setConfirmReset] = useState(false);
 
@@ -64,23 +66,39 @@ export function SettingsScreen() {
     <div className="screen settings">
       <TopBar
         eyebrow="Terminal"
-        title="Paramètres"
+        title={t("Paramètres")}
         onBack={() =>
           history.length > 1 ? history.back() : navigate({ name: "home" })
         }
       />
       <div className="screen__content settings__content screen-enter">
+        <section className="set-group" aria-label="Language">
+          <h2 className="label label--cyan">Language / Langue</h2>
+          <select
+            className="field"
+            aria-label="Language"
+            value={settings.language}
+            onChange={(e) =>
+              updateSettings({
+                language: e.target.value === "en" ? "en" : "fr",
+              })
+            }
+          >
+            <option value="fr">Français</option>
+            <option value="en">English</option>
+          </select>
+        </section>
         <section className="set-group" aria-labelledby="sg-audio">
           <h2 id="sg-audio" className="label label--cyan">
             Audio
           </h2>
-          <Row label="Son général" hint="Musique, voix et effets">
+          <Row label={t("Son général")} hint={t("Musique, voix et effets")}>
             <Segmented
               name="Son général"
               value={settings.sound ? "on" : "off"}
               options={[
-                { value: "on", label: "Activés" },
-                { value: "off", label: "Coupés" },
+                { value: "on", label: t("Activés") },
+                { value: "off", label: t("Coupés") },
               ]}
               onChange={(v) => {
                 updateSettings({ sound: v === "on" });
@@ -92,7 +110,7 @@ export function SettingsScreen() {
               }}
             />
           </Row>
-          <Row label="Effets">
+          <Row label={t("Effets")}>
             <input
               type="range"
               className="set-range"
@@ -101,7 +119,7 @@ export function SettingsScreen() {
               step={0.05}
               value={settings.volume}
               disabled={!settings.sound}
-              aria-label="Effets"
+              aria-label={t("Effets")}
               onChange={(e) =>
                 updateSettings({ volume: Number(e.target.value) })
               }
@@ -109,11 +127,11 @@ export function SettingsScreen() {
             />
           </Row>
           {(["music", "voice"] as const).map((bus) => (
-            <Row key={bus} label={bus === "music" ? "Musique" : "Voix"}>
+            <Row key={bus} label={bus === "music" ? t("Musique") : t("Voix")}>
               <input
                 className="set-range"
                 type="range"
-                aria-label={bus === "music" ? "Musique" : "Voix"}
+                aria-label={bus === "music" ? t("Musique") : t("Voix")}
                 min={0}
                 max={1}
                 step={0.05}
@@ -127,30 +145,32 @@ export function SettingsScreen() {
 
         <section className="set-group" aria-labelledby="sg-display">
           <h2 id="sg-display" className="label label--cyan">
-            Affichage
+            {t("Affichage")}
           </h2>
           <Row
-            label="Animations"
-            hint="« Système » suit le réglage de réduction des animations de l'appareil"
+            label={t("Animations")}
+            hint={t(
+              "« Système » suit le réglage de réduction des animations de l'appareil",
+            )}
           >
             <Segmented<Settings["motion"]>
               name="Animations"
               value={settings.motion}
               options={[
-                { value: "system", label: "Système" },
-                { value: "full", label: "Complètes" },
-                { value: "reduced", label: "Réduites" },
+                { value: "system", label: t("Système") },
+                { value: "full", label: t("Complètes") },
+                { value: "reduced", label: t("Réduites") },
               ]}
               onChange={(v) => updateSettings({ motion: v })}
             />
           </Row>
-          <Row label="Taille du texte">
+          <Row label={t("Taille du texte")}>
             <Segmented<Settings["textSize"]>
               name="Taille du texte"
               value={settings.textSize}
               options={[
-                { value: "normal", label: "Normale" },
-                { value: "large", label: "Grande" },
+                { value: "normal", label: t("Normale") },
+                { value: "large", label: t("Grande") },
               ]}
               onChange={(v) => updateSettings({ textSize: v })}
             />
@@ -159,41 +179,41 @@ export function SettingsScreen() {
 
         <section className="set-group" aria-labelledby="sg-story">
           <h2 id="sg-story" className="label label--cyan">
-            Récit
+            {t("Récit")}
           </h2>
-          <Row label="Version du prologue">
+          <Row label={t("Version du prologue")}>
             <select
-              aria-label="Version du prologue"
+              aria-label={t("Version du prologue")}
               value={settings.classic ? "classic" : "paper"}
               onChange={(e) =>
                 updateSettings({ classic: e.target.value === "classic" })
               }
             >
-              <option value="paper">L’œil de papier · 20 s</option>
-              <option value="classic">Version originale · 30 s</option>
+              <option value="paper">{t("L’œil de papier · 20 s")}</option>
+              <option value="classic">{t("Version originale · 30 s")}</option>
             </select>
           </Row>
-          <Row label="Cinématique d'introduction">
+          <Row label={t("Cinématique d'introduction")}>
             <Button
               icon="replay"
               onClick={() => navigate({ name: "intro", then: "home" })}
             >
-              Revoir
+              {t("Revoir")}
             </Button>
           </Row>
           <Row
-            label="Initiation au protocole César"
+            label={t("Initiation au protocole César")}
             hint={
               settings.tutorialDone
-                ? "Terminée · trois étapes, deux minutes"
-                : "Trois étapes, deux minutes"
+                ? t("Terminée · trois étapes, deux minutes")
+                : t("Trois étapes, deux minutes")
             }
           >
             <Button
               icon="replay"
               onClick={() => navigate({ name: "tutorial", offer: false })}
             >
-              Revoir le tutoriel
+              {t("Revoir le tutoriel")}
             </Button>
           </Row>
         </section>
@@ -203,15 +223,17 @@ export function SettingsScreen() {
         )}
         <section className="set-group" aria-labelledby="sg-data">
           <h2 id="sg-data" className="label label--cyan">
-            Données
+            {t("Données")}
           </h2>
           {api.mode === "local" && !confirmReset && <ProgressTransfer />}
           <Row
-            label="Progression"
+            label={t("Progression")}
             hint={
               api.mode === "local"
-                ? "Réinitialiser efface la partie et sa copie de secours dans ce navigateur. La copie serveur éventuelle reste intacte."
-                : "Connecté au serveur de l'agence."
+                ? t(
+                    "Réinitialiser efface la partie et sa copie de secours dans ce navigateur. La copie serveur éventuelle reste intacte.",
+                  )
+                : t("Connecté au serveur de l'agence.")
             }
           >
             {confirmReset ? (
@@ -224,15 +246,15 @@ export function SettingsScreen() {
                     navigate({ name: "home" });
                   }}
                 >
-                  Tout effacer
+                  {t("Tout effacer")}
                 </Button>
                 <Button variant="ghost" onClick={() => setConfirmReset(false)}>
-                  Annuler
+                  {t("Annuler")}
                 </Button>
               </div>
             ) : (
               <Button variant="danger" onClick={() => setConfirmReset(true)}>
-                Réinitialiser
+                {t("Réinitialiser")}
               </Button>
             )}
           </Row>

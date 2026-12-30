@@ -1,3 +1,4 @@
+import { useText } from "../../app/i18n";
 import { useEffect, useRef, useState } from "react";
 import type { SocialView } from "@jc/contracts";
 import { useGame } from "../../app/GameProvider";
@@ -13,6 +14,7 @@ const labels: Record<string, string> = {
   room_invite: "vous invite dans un salon privé",
 };
 export function SocialScreen() {
+  const t = useText();
   const { progress } = useGame(),
     agent = profile(progress);
   const [data, setData] = useState<SocialView | null>(null);
@@ -39,7 +41,9 @@ export function SocialScreen() {
         }
       } catch (e) {
         if (live && version.current === v)
-          setError(e instanceof Error ? e.message : "Connexion interrompue.");
+          setError(
+            e instanceof Error ? e.message : t("Connexion interrompue."),
+          );
       } finally {
         if (live && currentLogin()) timer = setTimeout(poll, 5000);
       }
@@ -60,10 +64,10 @@ export function SocialScreen() {
       setData(await request("social/state", "POST", { alias: agent.codename }));
       if (action === "request") {
         setCode("");
-        setNotice("Demande enregistrée.");
+        setNotice(t("Demande enregistrée."));
       }
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Opération impossible.");
+      setError(e instanceof Error ? e.message : t("Opération impossible."));
     } finally {
       setBusy(false);
     }
@@ -81,7 +85,7 @@ export function SocialScreen() {
       });
       navigate({ name: "rooms" });
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Invitation indisponible.");
+      setError(e instanceof Error ? e.message : t("Invitation indisponible."));
     } finally {
       setBusy(false);
     }
@@ -89,35 +93,36 @@ export function SocialScreen() {
   return (
     <div className="screen rooms">
       <TopBar
-        eyebrow="JC · Réseau d’agents"
-        title="Contacts"
+        eyebrow={t("JC · Réseau d’agents")}
+        title={t("Contacts")}
         onBack={() => navigate({ name: "home" })}
       />
       <main className="screen__content rooms__content screen-enter">
         {!currentLogin() ? (
           <section className="rooms__panel">
-            <h1>Connectez votre compte</h1>
-            <p>Les contacts et invitations sont associés au compte.</p>
+            <h1>{t("Connectez votre compte")}</h1>
+            <p>{t("Les contacts et invitations sont associés au compte.")}</p>
             <Button onClick={() => navigate({ name: "settings" })}>
-              Accéder au compte
+              {t("Accéder au compte")}
             </Button>
           </section>
         ) : !data ? (
           <section className="rooms__panel">
-            <p>{error || "Connexion au réseau…"}</p>
+            <p>{error || t("Connexion au réseau…")}</p>
           </section>
         ) : (
           <>
             <div className="rooms__launch">
               <section className="rooms__panel">
-                <h1>Votre code de contact</h1>
+                <h1>{t("Votre code de contact")}</h1>
                 <p>
-                  Partagez ce code avec les personnes que vous souhaitez
-                  ajouter.
+                  {t(
+                    "Partagez ce code avec les personnes que vous souhaitez ajouter.",
+                  )}
                 </p>
                 <input
                   className="field mono"
-                  aria-label="Mon code de contact"
+                  aria-label={t("Mon code de contact")}
                   readOnly
                   value={data.code}
                   onFocus={(e) => e.target.select()}
@@ -126,13 +131,13 @@ export function SocialScreen() {
                   onClick={async () => {
                     try {
                       await navigator.clipboard.writeText(data.code);
-                      setNotice("Code copié.");
+                      setNotice(t("Code copié."));
                     } catch {
-                      setNotice("Sélectionnez votre code pour le copier.");
+                      setNotice(t("Sélectionnez votre code pour le copier."));
                     }
                   }}
                 >
-                  Copier le code
+                  {t("Copier le code")}
                 </Button>
               </section>
               <form
@@ -142,8 +147,8 @@ export function SocialScreen() {
                   void act("request", { code: code.trim().toLowerCase() });
                 }}
               >
-                <h2>Ajouter un contact</h2>
-                <label htmlFor="friend-code">Code d’un agent</label>
+                <h2>{t("Ajouter un contact")}</h2>
+                <label htmlFor="friend-code">{t("Code d’un agent")}</label>
                 <input
                   className="field mono"
                   id="friend-code"
@@ -157,13 +162,13 @@ export function SocialScreen() {
                   disabled={busy || !!error || code.trim().length !== 36}
                   type="submit"
                 >
-                  Envoyer la demande
+                  {t("Envoyer la demande")}
                 </Button>
               </form>
             </div>
             <section className="rooms__panel">
               <h2>
-                Mes contacts ·{" "}
+                {t("Mes contacts ·")}{" "}
                 {data.contacts.filter((c) => c.status === "friend").length}
               </h2>
               {data.contacts.length ? (
@@ -173,12 +178,12 @@ export function SocialScreen() {
                       <strong>{c.alias}</strong>
                       <span className="label">
                         {c.status === "incoming"
-                          ? "Demande reçue"
+                          ? t("Demande reçue")
                           : c.status === "outgoing"
-                            ? "En attente"
+                            ? t("En attente")
                             : c.online
-                              ? "Sur le réseau"
-                              : "Indisponible"}
+                              ? t("Sur le réseau")
+                              : t("Indisponible")}
                       </span>
                     </div>
                     <div>
@@ -190,7 +195,7 @@ export function SocialScreen() {
                               act("decide", { id: c.id, accept: true })
                             }
                           >
-                            Accepter
+                            {t("Accepter")}
                           </Button>
                           <Button
                             disabled={busy}
@@ -198,7 +203,7 @@ export function SocialScreen() {
                               act("decide", { id: c.id, accept: false })
                             }
                           >
-                            Refuser
+                            {t("Refuser")}
                           </Button>
                         </>
                       ) : (
@@ -213,7 +218,7 @@ export function SocialScreen() {
                                 })
                               }
                             >
-                              Inviter au salon
+                              {t("Inviter au salon")}
                             </Button>
                           )}
                           <Button
@@ -221,7 +226,9 @@ export function SocialScreen() {
                             disabled={busy}
                             onClick={() => act("remove", { id: c.id })}
                           >
-                            {c.status === "friend" ? "Retirer" : "Annuler"}
+                            {c.status === "friend"
+                              ? t("Retirer")
+                              : t("Annuler")}
                           </Button>
                         </>
                       )}
@@ -229,21 +236,22 @@ export function SocialScreen() {
                   </article>
                 ))
               ) : (
-                <p>Aucun contact enregistré.</p>
+                <p>{t("Aucun contact enregistré.")}</p>
               )}
             </section>
             <section className="rooms__panel">
               <header className="social-row">
                 <h2>
-                  Notifications ·{" "}
-                  {data.notifications.filter((n) => !n.read).length} non lues
+                  {t("Notifications ·")}{" "}
+                  {data.notifications.filter((n) => !n.read).length}
+                  {t(" non lues")}
                 </h2>
                 <Button
                   variant="ghost"
                   disabled={busy || data.notifications.every((n) => n.read)}
                   onClick={() => act("read")}
                 >
-                  Tout marquer lu
+                  {t("Tout marquer lu")}
                 </Button>
               </header>
               {data.notifications.length ? (
@@ -261,13 +269,13 @@ export function SocialScreen() {
                     </div>
                     {n.roomCode && n.kind === "room_invite" && (
                       <Button disabled={busy} onClick={() => join(n.roomCode!)}>
-                        Rejoindre le salon
+                        {t("Rejoindre le salon")}
                       </Button>
                     )}
                   </article>
                 ))
               ) : (
-                <p>Aucune notification reçue.</p>
+                <p>{t("Aucune notification reçue.")}</p>
               )}
             </section>
           </>

@@ -1,3 +1,4 @@
+import { useText } from "../../app/i18n";
 import { useEffect, useState } from "react";
 import type { SandboxView } from "@jc/contracts";
 import { navigate } from "../../app/router";
@@ -9,6 +10,7 @@ export async function sandboxState(): Promise<SandboxView> {
   return request("sandbox/state", "POST");
 }
 export function ShopScreen() {
+  const t = useText();
   const [data, show] = useState<SandboxView | null>(null),
     [busy, wait] = useState(false),
     [error, report] = useState("");
@@ -18,7 +20,7 @@ export function ShopScreen() {
     try {
       show(await request("sandbox/" + path, "POST", body));
     } catch (e) {
-      report(e instanceof Error ? e.message : "Boutique indisponible.");
+      report(e instanceof Error ? e.message : t("Boutique indisponible."));
     } finally {
       wait(false);
     }
@@ -31,17 +33,17 @@ export function ShopScreen() {
   return (
     <div className="screen rooms">
       <TopBar
-        eyebrow="JC · Boutique d’essai"
-        title="Boutique sandbox"
+        eyebrow={t("JC · Boutique d’essai")}
+        title={t("Boutique sandbox")}
         onBack={() => navigate({ name: "home" })}
       />
       <main className="screen__content rooms__content screen-enter">
         {!currentLogin() ? (
           <section className="rooms__panel">
-            <h1>Accéder au compte</h1>
-            <p>Connectez-vous pour tester une commande.</p>
+            <h1>{t("Accéder au compte")}</h1>
+            <p>{t("Connectez-vous pour tester une commande.")}</p>
             <Button onClick={() => navigate({ name: "settings" })}>
-              Connexion
+              {t("Connexion")}
             </Button>
           </section>
         ) : data ? (
@@ -52,34 +54,38 @@ export function ShopScreen() {
               </div>
               <div>
                 <span className="label label--amber">
-                  Simulation · Aucun débit réel
+                  {t("Simulation · Aucun débit réel")}
                 </span>
-                <h1>Insigne des archives</h1>
+                <h1>{t("Insigne des archives")}</h1>
                 <p>
-                  Décoration de test associée au compte, visible dans Palmarès.
+                  {t(
+                    "Décoration de test associée au compte, visible dans Palmarès.",
+                  )}
                 </p>
                 <strong className="mono">
-                  {data.product.amount} FCFA de test
+                  {data.product.amount}
+                  {t(" FCFA de test")}
                 </strong>
                 {owned ? (
-                  <p className="label label--cyan">Insigne débloqué</p>
+                  <p className="label label--cyan">{t("Insigne débloqué")}</p>
                 ) : (
                   <Button
                     variant="primary"
                     disabled={busy || !data.enabled || !!pending}
                     onClick={() => act("create")}
                   >
-                    Créer une commande test
+                    {t("Créer une commande test")}
                   </Button>
                 )}
               </div>
             </section>
             {pending && (
               <section className="rooms__panel">
-                <h2>Caisse de simulation</h2>
+                <h2>{t("Caisse de simulation")}</h2>
                 <p>
-                  Commande en attente · {pending.amount} FCFA fictifs.
-                  Choisissez le résultat à reproduire.
+                  {t("Commande en attente · ")}
+                  {pending.amount}
+                  {t(" FCFA fictifs. Choisissez le résultat à reproduire.")}
                 </p>
                 <Button
                   variant="primary"
@@ -88,7 +94,7 @@ export function ShopScreen() {
                     act("settle", { id: pending.id, outcome: "approved" })
                   }
                 >
-                  Simuler un paiement approuvé
+                  {t("Simuler un paiement approuvé")}
                 </Button>
                 <Button
                   variant="danger"
@@ -97,38 +103,42 @@ export function ShopScreen() {
                     act("settle", { id: pending.id, outcome: "declined" })
                   }
                 >
-                  Simuler un paiement refusé
+                  {t("Simuler un paiement refusé")}
                 </Button>
               </section>
             )}
             <section className="rooms__panel">
-              <h2>Historique de test</h2>
+              <h2>{t("Historique de test")}</h2>
               {data.orders.length ? (
                 data.orders.map((o) => (
                   <div className="shop__order" key={o.id}>
                     <span>{new Date(o.createdAt).toLocaleString("fr-FR")}</span>
                     <strong>
                       {o.status === "approved"
-                        ? "Approuvé"
+                        ? t("Approuvé")
                         : o.status === "declined"
-                          ? "Refusé"
-                          : "En attente"}
+                          ? t("Refusé")
+                          : t("En attente")}
                     </strong>
                     <span>{o.amount} FCFA</span>
                   </div>
                 ))
               ) : (
-                <p>Aucune commande de test.</p>
+                <p>{t("Aucune commande de test.")}</p>
               )}
             </section>
             {!data.enabled && (
-              <p>Le serveur a désactivé les nouvelles transactions de test.</p>
+              <p>
+                {t(
+                  "Le serveur a désactivé les nouvelles transactions de test.",
+                )}
+              </p>
             )}
           </>
         ) : (
           <section className="rooms__panel">
-            <p>{busy ? "Chargement…" : error || "Boutique indisponible."}</p>
-            <Button onClick={() => act("state")}>Actualiser</Button>
+            <p>{busy ? "Chargement…" : error || t("Boutique indisponible.")}</p>
+            <Button onClick={() => act("state")}>{t("Actualiser")}</Button>
           </section>
         )}
         {error && <p role="alert">{error}</p>}
