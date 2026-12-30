@@ -36,6 +36,16 @@ class Credentials {
   @MaxLength(128)
   password!: string;
 }
+class Password {
+  @ApiProperty({ writeOnly: true })
+  @IsString()
+  @MinLength(15)
+  @MaxLength(128)
+  password!: string;
+}
+class Recovery extends Credentials {
+  @ApiProperty({ writeOnly: true }) @Matches(/^[a-f0-9]{48}$/) code!: string;
+}
 class Save {
   @ApiProperty() @IsInt() @Min(0) @Max(2147483646) revision!: number;
   @ApiProperty() @IsString() @MaxLength(65536) snapshot!: string;
@@ -66,7 +76,7 @@ export class Accounts {
   constructor(private db: Database) {}
   private attempts = new Map<string, { until: number; count: number }>();
   private busy = 0;
-  async authenticate(input: Credentials, ip: string, register: boolean) {
+  private reserve(ip: string) {
     const now = Date.now();
     for (const [key, value] of this.attempts)
       if (value.until <= now) this.attempts.delete(key);
@@ -75,6 +85,9 @@ export class Accounts {
     if (++window.count > 12 || this.busy >= 2)
       throw new HttpException("Réessayez plus tard", 429);
     this.busy++;
+  }
+  async authenticate(input: Credentials, ip: string, register: boolean) {
+    this.reserve(ip);
     try {
       const login = input.login.toLowerCase();
       const existing = await this.db.account.findUnique({
@@ -96,6 +109,13 @@ export class Accounts {
           await tx.account.create({
             data: { login, salt, passwordHash: hash.toString("hex") },
           });
+        if (!register) {
+          const locked = await tx.account.updateMany({
+            where: { login, passwordHash: existing!.passwordHash },
+            data: { passwordHash: existing!.passwordHash },
+          });
+          if (!locked.count) throw new UnauthorizedException();
+        }
         await tx.session.deleteMany({
           where: { expires: { lte: new Date() } },
         });
@@ -111,6 +131,70 @@ export class Accounts {
       )
         throw new ConflictException();
       throw e;
+    } finally {
+      this.busy--;
+    }
+  }
+  async manage(header: string, password: string, ip: string, remove: boolean) {
+    this.reserve(ip);
+    try {
+      const login = await this.owner(header);
+      const account = await this.db.account.findUnique({
+        where: { login },
+        select: { salt: true, passwordHash: true },
+      });
+      const hash = await derive(
+        password,
+        account?.salt ?? randomBytes(16).toString("hex"),
+      );
+      if (
+        !account ||
+        !timingSafeEqual(hash, Buffer.from(account.passwordHash, "hex"))
+      )
+        throw new UnauthorizedException();
+      const where = {
+        login,
+        passwordHash: account.passwordHash,
+        sessions: {
+          some: { digest: digest(header), expires: { gt: new Date() } },
+        },
+      };
+      if (remove) {
+        const result = await this.db.account.deleteMany({ where });
+        if (!result.count) throw new UnauthorizedException();
+        return { ok: true };
+      }
+      const code = randomBytes(24).toString("hex");
+      const result = await this.db.account.updateMany({
+        where,
+        data: {
+          recoveryDigest: createHash("sha256").update(code).digest("hex"),
+        },
+      });
+      if (!result.count) throw new UnauthorizedException();
+      return { code };
+    } finally {
+      this.busy--;
+    }
+  }
+  async recover(input: Recovery, ip: string) {
+    this.reserve(ip);
+    try {
+      const login = input.login.toLowerCase();
+      const recoveryDigest = createHash("sha256")
+        .update(input.code)
+        .digest("hex");
+      const salt = randomBytes(16).toString("hex");
+      const passwordHash = (await derive(input.password, salt)).toString("hex");
+      await this.db.$transaction(async (tx) => {
+        const result = await tx.account.updateMany({
+          where: { login, recoveryDigest },
+          data: { salt, passwordHash, recoveryDigest: null },
+        });
+        if (!result.count) throw new UnauthorizedException();
+        await tx.session.deleteMany({ where: { login } });
+      });
+      return { ok: true };
     } finally {
       this.busy--;
     }
@@ -141,6 +225,31 @@ export class AccountController {
   login(@Body() body: Credentials, @Ip() ip: string) {
     return this.accounts.authenticate(body, ip, false);
   }
+  @Post("recovery-code")
+  @ApiBearerAuth()
+  @Header("Cache-Control", "no-store")
+  recoveryCode(
+    @Headers("authorization") header: string,
+    @Body() body: Password,
+    @Ip() ip: string,
+  ) {
+    return this.accounts.manage(header, body.password, ip, false);
+  }
+  @Post("recover")
+  @Header("Cache-Control", "no-store")
+  recover(@Body() body: Recovery, @Ip() ip: string) {
+    return this.accounts.recover(body, ip);
+  }
+  @Post("delete")
+  @ApiBearerAuth()
+  @Header("Cache-Control", "no-store")
+  remove(
+    @Headers("authorization") header: string,
+    @Body() body: Password,
+    @Ip() ip: string,
+  ) {
+    return this.accounts.manage(header, body.password, ip, true);
+  }
   @Delete("session")
   @ApiBearerAuth()
   async logout(@Headers("authorization") header: string) {
@@ -152,10 +261,17 @@ export class AccountController {
   @Header("Cache-Control", "no-store")
   async read(@Headers("authorization") header: string) {
     const login = await this.accounts.owner(header);
-    return this.db.account.findUniqueOrThrow({
-      where: { login },
+    const account = await this.db.account.findFirst({
+      where: {
+        login,
+        sessions: {
+          some: { digest: digest(header), expires: { gt: new Date() } },
+        },
+      },
       select: publicFields,
     });
+    if (!account) throw new UnauthorizedException();
+    return account;
   }
   @Put("save")
   @ApiBearerAuth()
@@ -178,7 +294,13 @@ export class AccountController {
     }
     const savedAt = new Date();
     const result = await this.db.account.updateMany({
-      where: { login, revision: body.revision },
+      where: {
+        login,
+        revision: body.revision,
+        sessions: {
+          some: { digest: digest(header), expires: { gt: new Date() } },
+        },
+      },
       data: { snapshot: body.snapshot, savedAt, revision: { increment: 1 } },
     });
     if (!result.count) throw new ConflictException();
