@@ -10,6 +10,7 @@ import {
   type Remote,
 } from "./cloud";
 import { RecoveryForm } from "./RecoveryForm";
+import { AnalyticsPreference } from "./analytics";
 import "./account.css";
 export function AccountPanel() {
   const { progress, restoreProgress } = useGame();
@@ -204,6 +205,7 @@ export function AccountPanel() {
           report(text);
         }}
       />
+      {login && <AnalyticsPreference key={login} login={login} />}
       <p role="status">{busy ? "Connexion en cours…" : message}</p>
     </section>
   );

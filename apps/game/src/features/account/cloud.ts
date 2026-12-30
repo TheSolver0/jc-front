@@ -12,6 +12,10 @@ export type Remote = {
   progress: PlayerProgress | null;
 };
 let session: Session | null = null;
+let sessionGeneration = 0;
+export function currentSessionGeneration() {
+  return sessionGeneration;
+}
 export function currentLogin() {
   return session?.login;
 }
@@ -47,10 +51,10 @@ export async function request(path: string, method: string, body?: unknown) {
         path.startsWith("matches/")
           ? "La partie a changé ou cette action n’est plus disponible. Actualisez."
           : path.startsWith("rooms/")
-          ? "Le salon est complet ou a changé. Actualisez avant de réessayer."
-          : path === "register"
-            ? "Cet identifiant est indisponible."
-            : "La partie distante a changé. Actualisez avant de choisir.",
+            ? "Le salon est complet ou a changé. Actualisez avant de réessayer."
+            : path === "register"
+              ? "Cet identifiant est indisponible."
+              : "La partie distante a changé. Actualisez avant de choisir.",
       );
     if (res.status === 404 && path.startsWith("rooms/"))
       throw Error("Salon ou invitation introuvable.");
@@ -81,6 +85,7 @@ export async function authenticate(
   if (typeof value?.token !== "string" || value.login !== login.toLowerCase())
     throw Error("Session invalide.");
   session = value;
+  sessionGeneration++;
 }
 export async function disconnect() {
   try {

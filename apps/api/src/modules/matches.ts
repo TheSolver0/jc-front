@@ -291,7 +291,7 @@ export class MatchService {
           by: ["login"],
           where: {
             match: completedWhere(),
-            account: { leaderboardOptIn: true },
+            account: { leaderboardOptIn: true, suspendedAt: null },
           },
           _sum: { score: true },
           _count: { _all: true },

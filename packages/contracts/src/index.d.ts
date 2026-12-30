@@ -4,6 +4,42 @@ export type CampaignSummary = {
   missionCount: number;
 };
 export type Health = { status: "ok" };
+export type AdminOverview = {
+  accounts: number;
+  suspended: number;
+  activeSessions: number;
+  rooms: number;
+  matches: number;
+  finishedMatches: number;
+  events: { kind: string; count: number }[];
+  players: {
+    code: string;
+    alias: string;
+    role: string;
+    suspended: boolean;
+    analytics: boolean;
+  }[];
+  orders: { status: string; count: number; amount: number }[];
+  audit: {
+    id: string;
+    target: string;
+    actor: string | null;
+    action: string;
+    at: string;
+  }[];
+};
+export type SandboxView = {
+  enabled: boolean;
+  product: { sku: string; amount: number; currency: string };
+  orders: {
+    id: string;
+    sku: string;
+    amount: number;
+    status: string;
+    createdAt: string;
+  }[];
+  owned: string[];
+};
 export type SocialView = {
   code: string;
   roomCode: string | null;

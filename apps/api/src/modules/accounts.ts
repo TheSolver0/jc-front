@@ -92,13 +92,14 @@ export class Accounts {
       const login = input.login.toLowerCase();
       const existing = await this.db.account.findUnique({
         where: { login },
-        select: { salt: true, passwordHash: true },
+        select: { salt: true, passwordHash: true, suspendedAt: true },
       });
       const salt = existing?.salt ?? randomBytes(16).toString("hex");
       const hash = await derive(input.password, salt);
       if (
         !register &&
         (!existing ||
+          existing.suspendedAt ||
           !timingSafeEqual(hash, Buffer.from(existing.passwordHash, "hex")))
       )
         throw new UnauthorizedException();
@@ -111,7 +112,11 @@ export class Accounts {
           });
         if (!register) {
           const locked = await tx.account.updateMany({
-            where: { login, passwordHash: existing!.passwordHash },
+            where: {
+              login,
+              passwordHash: existing!.passwordHash,
+              suspendedAt: null,
+            },
             data: { passwordHash: existing!.passwordHash },
           });
           if (!locked.count) throw new UnauthorizedException();
@@ -141,7 +146,7 @@ export class Accounts {
       const login = await this.owner(header);
       const account = await this.db.account.findUnique({
         where: { login },
-        select: { salt: true, passwordHash: true },
+        select: { salt: true, passwordHash: true, suspendedAt: true },
       });
       const hash = await derive(
         password,
@@ -188,7 +193,7 @@ export class Accounts {
       const passwordHash = (await derive(input.password, salt)).toString("hex");
       await this.db.$transaction(async (tx) => {
         const result = await tx.account.updateMany({
-          where: { login, recoveryDigest },
+          where: { login, recoveryDigest, suspendedAt: null },
           data: { salt, passwordHash, recoveryDigest: null },
         });
         if (!result.count) throw new UnauthorizedException();
@@ -202,8 +207,13 @@ export class Accounts {
   async owner(header: string) {
     const session = await this.db.session.findUnique({
       where: { digest: digest(header) },
+      include: { account: { select: { suspendedAt: true } } },
     });
-    if (!session || session.expires <= new Date())
+    if (
+      !session ||
+      session.expires <= new Date() ||
+      session.account.suspendedAt
+    )
       throw new UnauthorizedException();
     return session.login;
   }

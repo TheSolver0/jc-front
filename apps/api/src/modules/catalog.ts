@@ -71,6 +71,13 @@ import { Accounts, AccountController } from "./accounts";
 import { Rooms, RoomController } from "./rooms";
 import { MatchService, MatchController } from "./matches";
 import { SocialService, SocialController } from "./social";
+import {
+  AnalyticsService,
+  AnalyticsController,
+  SupervisionService,
+  SupervisionController,
+} from "./supervision";
+import { SandboxService, SandboxController } from "./sandbox";
 @Module({
   controllers: [
     CatalogController,
@@ -78,7 +85,19 @@ import { SocialService, SocialController } from "./social";
     RoomController,
     MatchController,
     SocialController,
+    AnalyticsController,
+    SupervisionController,
+    SandboxController,
   ],
-  providers: [Database, Accounts, Rooms, MatchService, SocialService],
+  providers: [
+    Database,
+    Accounts,
+    Rooms,
+    MatchService,
+    SocialService,
+    AnalyticsService,
+    SupervisionService,
+    SandboxService,
+  ],
 })
 export class CatalogModule {}

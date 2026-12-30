@@ -1,0 +1,292 @@
+import {
+  Body,
+  Controller,
+  ForbiddenException,
+  Header,
+  Headers,
+  Injectable,
+  NotFoundException,
+  Post,
+} from "@nestjs/common";
+import { ApiBearerAuth, ApiProperty } from "@nestjs/swagger";
+import {
+  IsBoolean,
+  IsOptional,
+  IsString,
+  IsUUID,
+  Matches,
+  MaxLength,
+} from "class-validator";
+import { randomUUID } from "node:crypto";
+import { Prisma } from "@prisma/client";
+import { Database } from "../infrastructure/database";
+import {
+  withAccount,
+  type AccountTx,
+} from "../infrastructure/session-transaction";
+import type { AdminOverview } from "@jc/contracts";
+class Preference {
+  @ApiProperty() @IsBoolean() enabled!: boolean;
+}
+class EventDto {
+  @ApiProperty() @IsUUID("4") id!: string;
+  @ApiProperty({ enum: ["solo_start", "intro_complete", "mission_complete"] })
+  @Matches(/^(solo_start|intro_complete|mission_complete)$/)
+  kind!: string;
+}
+class FilterDto {
+  @ApiProperty({ required: false })
+  @IsOptional()
+  @IsString()
+  @MaxLength(36)
+  search?: string;
+}
+class ModerationDto {
+  @ApiProperty() @IsUUID("all") code!: string;
+  @ApiProperty() @IsBoolean() suspended!: boolean;
+}
+async function requireAdmin(tx: AccountTx, login: string) {
+  const account = await tx.account.findUnique({
+    where: { login },
+    select: { role: true, suspendedAt: true },
+  });
+  if (account?.role !== "ADMIN" || account.suspendedAt)
+    throw new ForbiddenException("Accès administratif requis");
+}
+@Injectable()
+export class AnalyticsService {
+  constructor(private db: Database) {}
+  state(auth: string) {
+    return withAccount(
+      this.db,
+      auth,
+      async (tx, login) => {
+        const account = await tx.account.findUniqueOrThrow({
+          where: { login },
+          select: { analyticsOptIn: true },
+        });
+        return { enabled: account.analyticsOptIn };
+      },
+      Prisma.TransactionIsolationLevel.ReadCommitted,
+    );
+  }
+  preference(auth: string, enabled: boolean) {
+    return withAccount(this.db, auth, async (tx, login) => {
+      await tx.account.update({
+        where: { login },
+        data: { analyticsOptIn: enabled },
+      });
+      if (!enabled) await tx.analyticsEvent.deleteMany({ where: { login } });
+      return { enabled };
+    });
+  }
+  event(auth: string, body: EventDto) {
+    return withAccount(this.db, auth, async (tx, login) => {
+      const account = await tx.account.findUniqueOrThrow({
+        where: { login },
+        select: { analyticsOptIn: true },
+      });
+      if (!account.analyticsOptIn) return { accepted: false };
+      const now = new Date();
+      const count = await tx.analyticsEvent.count({
+        where: { login, createdAt: { gte: new Date(now.getTime() - 3600000) } },
+      });
+      if (count >= 100) return { accepted: false };
+      await tx.analyticsEvent.createMany({
+        data: [{ id: body.id, login, kind: body.kind }],
+        skipDuplicates: true,
+      });
+      return { accepted: true };
+    });
+  }
+}
+@Injectable()
+export class SupervisionService {
+  constructor(private db: Database) {}
+  overview(auth: string, search?: string): Promise<AdminOverview> {
+    return withAccount(
+      this.db,
+      auth,
+      async (tx, login) => {
+        await requireAdmin(tx, login);
+        const now = new Date(),
+          since = new Date(now.getTime() - 7 * 86400000);
+        const filter: Prisma.AccountWhereInput = search
+          ? {
+              OR: [
+                { displayName: { contains: search, mode: "insensitive" } },
+                ...(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
+                  search,
+                )
+                  ? [{ publicCode: search }]
+                  : []),
+              ],
+            }
+          : {};
+        const [
+          accounts,
+          suspended,
+          activeSessions,
+          rooms,
+          matches,
+          finishedMatches,
+          events,
+          players,
+          orders,
+          audit,
+        ] = await Promise.all([
+          tx.account.count(),
+          tx.account.count({ where: { suspendedAt: { not: null } } }),
+          tx.session.count({ where: { expires: { gt: now } } }),
+          tx.room.count(),
+          tx.match.count(),
+          tx.match.count({
+            where: {
+              OR: [{ finishedAt: { not: null } }, { endsAt: { lte: now } }],
+            },
+          }),
+          tx.analyticsEvent.groupBy({
+            by: ["kind"],
+            where: { createdAt: { gte: since } },
+            _count: { _all: true },
+          }),
+          tx.account.findMany({
+            where: filter,
+            orderBy: { publicCode: "asc" },
+            take: 50,
+            select: {
+              publicCode: true,
+              displayName: true,
+              role: true,
+              suspendedAt: true,
+              analyticsOptIn: true,
+            },
+          }),
+          tx.sandboxOrder.groupBy({
+            by: ["status"],
+            _count: { _all: true },
+            _sum: { amount: true },
+          }),
+          tx.auditEntry.findMany({
+            orderBy: { createdAt: "desc" },
+            take: 20,
+            select: {
+              id: true,
+              targetCode: true,
+              action: true,
+              createdAt: true,
+              actor: { select: { publicCode: true } },
+            },
+          }),
+        ]);
+        return {
+          accounts,
+          suspended,
+          activeSessions,
+          rooms,
+          matches,
+          finishedMatches,
+          events: events.map((e) => ({ kind: e.kind, count: e._count._all })),
+          players: players.map((p) => ({
+            code: p.publicCode,
+            alias: p.displayName ?? "Agent",
+            role: p.role,
+            suspended: !!p.suspendedAt,
+            analytics: p.analyticsOptIn,
+          })),
+          orders: orders.map((o) => ({
+            status: o.status,
+            count: o._count._all,
+            amount: o._sum.amount ?? 0,
+          })),
+          audit: audit.map((a) => ({
+            id: a.id,
+            target: a.targetCode,
+            actor: a.actor?.publicCode ?? null,
+            action: a.action,
+            at: a.createdAt.toISOString(),
+          })),
+        };
+      },
+      Prisma.TransactionIsolationLevel.ReadCommitted,
+    );
+  }
+  moderate(auth: string, body: ModerationDto) {
+    return withAccount(this.db, auth, async (tx, login) => {
+      await requireAdmin(tx, login);
+      const account = await tx.account.findUnique({
+        where: { publicCode: body.code },
+        select: { login: true, role: true, suspendedAt: true },
+      });
+      if (!account) throw new NotFoundException("Compte introuvable");
+      if (account.role === "ADMIN" || account.login === login)
+        throw new ForbiddenException(
+          "Ce compte ne peut pas être modéré par cette action.",
+        );
+      if (!!account.suspendedAt === body.suspended) return { ok: true };
+      await tx.account.update({
+        where: { login: account.login },
+        data: { suspendedAt: body.suspended ? new Date() : null },
+      });
+      if (body.suspended) {
+        await tx.session.deleteMany({ where: { login: account.login } });
+        const member = await tx.roomMember.findUnique({
+          where: { login: account.login },
+          include: { room: true },
+        });
+        if (member?.room.ownerLogin === account.login)
+          await tx.room.delete({ where: { code: member.roomCode } });
+        else if (member)
+          await tx.roomMember.delete({ where: { login: account.login } });
+      }
+      await tx.auditEntry.create({
+        data: {
+          id: randomUUID(),
+          actorLogin: login,
+          targetCode: body.code,
+          action: body.suspended ? "suspend" : "reactivate",
+        },
+      });
+      return { ok: true };
+    });
+  }
+}
+@Controller("account/analytics")
+@ApiBearerAuth()
+export class AnalyticsController {
+  constructor(private analytics: AnalyticsService) {}
+  @Header("Cache-Control", "no-store") @Post("state") state(
+    @Headers("authorization") auth: string,
+  ) {
+    return this.analytics.state(auth);
+  }
+  @Header("Cache-Control", "no-store") @Post("preference") preference(
+    @Headers("authorization") auth: string,
+    @Body() body: Preference,
+  ) {
+    return this.analytics.preference(auth, body.enabled);
+  }
+  @Header("Cache-Control", "no-store") @Post("event") event(
+    @Headers("authorization") auth: string,
+    @Body() body: EventDto,
+  ) {
+    return this.analytics.event(auth, body);
+  }
+}
+@Controller("admin")
+@ApiBearerAuth()
+export class SupervisionController {
+  constructor(private supervision: SupervisionService) {}
+  @Header("Cache-Control", "no-store") @Post("overview") overview(
+    @Headers("authorization") auth: string,
+    @Body() body: FilterDto,
+  ) {
+    return this.supervision.overview(auth, body.search);
+  }
+  @Header("Cache-Control", "no-store") @Post("moderate") moderate(
+    @Headers("authorization") auth: string,
+    @Body() body: ModerationDto,
+  ) {
+    return this.supervision.moderate(auth, body);
+  }
+}

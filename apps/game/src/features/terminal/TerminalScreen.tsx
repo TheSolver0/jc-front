@@ -1,3 +1,4 @@
+import { track } from "../account/analytics";
 import {
   useCallback,
   useEffect,
@@ -103,6 +104,7 @@ export function TerminalScreen({ missionId }: { missionId: string }) {
         const r = await api.submitAnswer(ref, answer);
         if (r.correct) {
           completeMission(campaignId, missionId);
+          track("mission_complete");
           if (r.keyValue !== undefined)
             updateMission(campaignId, missionId, { keyFound: r.keyValue });
           inputRef.current?.blur();
