@@ -24,6 +24,12 @@ model Account {
  leaderboardOptIn Boolean @default(false)
  displayName String?
  matchPlayers MatchPlayer[]
+ publicCode String @unique @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+ lastSeenAt DateTime?
+ friendshipsLeft Friendship[] @relation("FriendLeft")
+ friendshipsRight Friendship[] @relation("FriendRight")
+ notifications Notification[] @relation("NotificationRecipient")
+ sentNotifications Notification[] @relation("NotificationActor")
 }
 model Session {
  digest String @id
@@ -86,4 +92,28 @@ model MatchAttempt {
  correct Boolean
  createdAt DateTime @default(now())
  @@index([playerId,question])
+}
+model Friendship {
+ id String @id
+ leftLogin String
+ left Account @relation("FriendLeft",fields:[leftLogin],references:[login],onDelete:Cascade)
+ rightLogin String
+ right Account @relation("FriendRight",fields:[rightLogin],references:[login],onDelete:Cascade)
+ requesterLogin String
+ accepted Boolean @default(false)
+ @@unique([leftLogin,rightLogin])
+ @@index([rightLogin])
+}
+model Notification {
+ id String @id
+ login String
+ recipient Account @relation("NotificationRecipient",fields:[login],references:[login],onDelete:Cascade)
+ actorLogin String
+ actor Account @relation("NotificationActor",fields:[actorLogin],references:[login],onDelete:Cascade)
+ kind String
+ roomCode String?
+ readAt DateTime?
+ createdAt DateTime @default(now())
+ @@index([login,createdAt])
+ @@index([actorLogin])
 }

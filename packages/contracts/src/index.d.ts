@@ -4,6 +4,25 @@ export type CampaignSummary = {
   missionCount: number;
 };
 export type Health = { status: "ok" };
+export type SocialView = {
+  code: string;
+  roomCode: string | null;
+  contacts: {
+    id: string;
+    code: string;
+    alias: string;
+    status: "friend" | "incoming" | "outgoing";
+    online: boolean;
+  }[];
+  notifications: {
+    id: string;
+    kind: string;
+    actor: string;
+    roomCode: string | null;
+    at: string;
+    read: boolean;
+  }[];
+};
 export type RoomMemberView = {
   id: string;
   alias: string;

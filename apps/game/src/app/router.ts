@@ -11,6 +11,7 @@ export type Route =
   | { name: "rooms" }
   | { name: "match"; id: string }
   | { name: "records" }
+  | { name: "social" }
   | { name: "mission"; id: string }
   | { name: "training" }
   /** Initiation au protocole César. `offer` : affiche d'abord la proposition. */
@@ -47,6 +48,8 @@ export function parseHash(hash: string): Route {
         : { name: "rooms" };
     case "palmares":
       return { name: "records" };
+    case "contacts":
+      return { name: "social" };
     case "mission":
       return parts[1]
         ? { name: "mission", id: decode(parts[1]) }
@@ -82,6 +85,8 @@ export function href(r: Route): string {
       return "#/partie/" + encodeURIComponent(r.id);
     case "records":
       return "#/palmares";
+    case "social":
+      return "#/contacts";
     case "mission":
       return `#/mission/${encodeURIComponent(r.id)}`;
     case "training":
