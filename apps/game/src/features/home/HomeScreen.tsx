@@ -1,3 +1,4 @@
+import { useText } from "../../app/i18n";
 import { track } from "../account/analytics";
 import { gsap } from "gsap";
 import { useLayoutEffect, useRef } from "react";
@@ -5,19 +6,22 @@ import { sfx } from "../../audio/sfx";
 import { useGame } from "../../app/GameProvider";
 import { href, navigate, type Route } from "../../app/router";
 import { useCampaign } from "../../app/useCampaign";
-import { DEFAULT_CAMPAIGN_ID } from "../../game/content";
+import { DEFAULT_CAMPAIGN_ID, getCampaign } from "../../game/content";
+import { CampaignPicker } from "../headquarters/CampaignPicker";
 import { City } from "../../ui/art/City";
 import { Button, SoundToggle } from "../../ui/components";
 import { Icon, type IconName } from "../../ui/Icon";
 import "./home.css";
 
 export function HomeScreen() {
+  const t = useText();
   const { settings, updateSettings, progress, reducedMotion } = useGame();
-  const camp = useCampaign(DEFAULT_CAMPAIGN_ID);
+  const campaignId = settings.campaignId;
+  const camp = useCampaign(campaignId);
+  const fallback = getCampaign(campaignId);
   const root = useRef<HTMLDivElement>(null);
   const started =
-    camp.completedCount > 0 ||
-    !!progress.campaigns[DEFAULT_CAMPAIGN_ID]?.lastMissionId;
+    camp.completedCount > 0 || !!progress.campaigns[campaignId]?.lastMissionId;
 
   useLayoutEffect(() => {
     if (reducedMotion || !root.current) return;
@@ -71,7 +75,7 @@ export function HomeScreen() {
   const start = () => {
     sfx.unlock();
     track("solo_start");
-    if (!started && !settings.introSeen) {
+    if (campaignId === DEFAULT_CAMPAIGN_ID && !started && !settings.introSeen) {
       navigate({ name: "intro", then: "mission" });
       return;
     }
@@ -83,32 +87,32 @@ export function HomeScreen() {
   };
 
   const primaryLabel = camp.finished
-    ? "Revoir les missions"
+    ? t("Revoir les missions")
     : started
-      ? "Continuer"
-      : "Commencer";
+      ? t("Continuer")
+      : t("Commencer");
   const nextLabel = camp.finished
-    ? "Opération terminée"
+    ? t("Opération terminée")
     : camp.next
       ? `Mission ${String(camp.next.number).padStart(2, "0")} · ${camp.next.title}`
       : "";
 
   const menu: { label: string; icon: IconName; route: Route }[] = [
-    { label: "Quartier général", icon: "dossier", route: { name: "hq" } },
+    { label: t("Quartier général"), icon: "dossier", route: { name: "hq" } },
     {
-      label: "Entraînement libre",
+      label: t("Entraînement libre"),
       icon: "target",
       route: { name: "training" },
     },
     {
-      label: "Revoir l'introduction",
+      label: t("Revoir l'introduction"),
       icon: "replay",
       route: { name: "intro", then: "home" },
     },
-    { label: "Paramètres", icon: "settings", route: { name: "settings" } },
+    { label: t("Paramètres"), icon: "settings", route: { name: "settings" } },
   ];
   menu.splice(1, 0, {
-    label: "Palmarès",
+    label: t("Palmarès"),
     icon: "check",
     route: { name: "records" },
   });
@@ -117,16 +121,20 @@ export function HomeScreen() {
       1,
       0,
       {
-        label: "Salons privés",
+        label: t("Salons privés"),
         icon: "lock",
         route: { name: "rooms" },
       },
       {
-        label: "Contacts et notifications",
+        label: t("Contacts et notifications"),
         icon: "notes",
         route: { name: "social" },
       },
-      { label: "Boutique sandbox", icon: "dossier", route: { name: "shop" } },
+      {
+        label: t("Boutique sandbox"),
+        icon: "dossier",
+        route: { name: "shop" },
+      },
     );
 
   return (
@@ -138,7 +146,7 @@ export function HomeScreen() {
       </div>
 
       <header className="home__top">
-        <span className="stamp">Confidentiel · Division Chiffre</span>
+        <span className="stamp">{t("Confidentiel · Division Chiffre")}</span>
         <SoundToggle
           on={settings.sound}
           onToggle={() => updateSettings({ sound: !settings.sound })}
@@ -149,15 +157,25 @@ export function HomeScreen() {
         <div className="home__mark" aria-hidden="true">
           JC
         </div>
-        <span className="home__eyebrow label label--cyan">Campagne I</span>
-        <h1 className="home__title">Opération César</h1>
+        <div className="home__eyebrow">
+          <CampaignPicker />
+        </div>
+        <h1 className="home__title">
+          {camp.campaign?.title ?? fallback.title}
+        </h1>
         <p className="home__synopsis">
-          Un réseau clandestin communique en chiffre de César. Interceptez ses
-          transmissions, retrouvez ses clés, remontez jusqu'à sa source.
+          {camp.campaign?.synopsis ?? fallback.synopsis}
         </p>
 
         <div className="home__primary">
-          <Button variant="primary" size="lg" arrow onClick={start} silent>
+          <Button
+            variant="primary"
+            size="lg"
+            arrow
+            onClick={start}
+            silent
+            disabled={!camp.campaign}
+          >
             {primaryLabel}
           </Button>
           {nextLabel && started && (
@@ -165,7 +183,7 @@ export function HomeScreen() {
           )}
         </div>
 
-        <nav aria-label="Menu principal">
+        <nav aria-label={t("Menu principal")}>
           <ol className="home__menu">
             {menu.map((m, i) => (
               <li key={m.label}>
@@ -193,13 +211,15 @@ export function HomeScreen() {
 
       <footer className="home__status mono">
         <span>
-          AGENT <strong>{progress.agent.codename}</strong>
+          {t("AGENT ")}
+          <strong>{progress.agent.codename}</strong>
         </span>
         <span>
-          {camp.completedCount}/{camp.total || "—"} TRANSMISSIONS
+          {camp.completedCount}/{camp.total || "—"}
+          {t(" TRANSMISSIONS")}
         </span>
         <span className="home__local">
-          Progression enregistrée sur cet appareil
+          {t("Progression enregistrée sur cet appareil")}
         </span>
       </footer>
     </div>

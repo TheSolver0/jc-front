@@ -1,3 +1,4 @@
+import { useText } from "../../app/i18n";
 import { gsap } from "gsap";
 import { useLayoutEffect, useRef, useState } from "react";
 import { sfx } from "../../audio/sfx";
@@ -33,6 +34,7 @@ export function Debrief({
   onNext: () => void;
   onHQ: () => void;
 }) {
+  const t = useText();
   const root = useRef<HTMLDivElement>(null);
   const [decoded, setDecoded] = useState(reduced);
   const supervisor = CHARACTERS.supervisor;
@@ -42,9 +44,25 @@ export function Debrief({
     sfx.play("success");
     if (reduced || !root.current) return;
     const ctx = gsap.context(() => {
-      gsap.from(".debrief__flash", { opacity: 0.9, duration: 0.9, ease: "power2.out" });
-      gsap.from(".debrief__stamp", { scale: 1.6, opacity: 0, duration: 0.5, ease: "power3.out", delay: 0.15 });
-      gsap.from(".debrief__msg", { y: 12, opacity: 0, duration: 0.6, ease: "power2.out", delay: 0.25 });
+      gsap.from(".debrief__flash", {
+        opacity: 0.9,
+        duration: 0.9,
+        ease: "power2.out",
+      });
+      gsap.from(".debrief__stamp", {
+        scale: 1.6,
+        opacity: 0,
+        duration: 0.5,
+        ease: "power3.out",
+        delay: 0.15,
+      });
+      gsap.from(".debrief__msg", {
+        y: 12,
+        opacity: 0,
+        duration: 0.6,
+        ease: "power2.out",
+        delay: 0.25,
+      });
     }, root);
     return () => ctx.revert();
   }, [reduced]);
@@ -52,19 +70,33 @@ export function Debrief({
   useLayoutEffect(() => {
     if (!decoded || reduced || !root.current) return;
     const ctx = gsap.context(() => {
-      gsap.from(".debrief__reveal > *", { y: 14, opacity: 0, duration: 0.55, stagger: 0.12, ease: "power2.out" });
+      gsap.from(".debrief__reveal > *", {
+        y: 14,
+        opacity: 0,
+        duration: 0.55,
+        stagger: 0.12,
+        ease: "power2.out",
+      });
     }, root);
     return () => ctx.revert();
   }, [decoded, reduced]);
 
   return (
-    <div className="debrief screen-enter" ref={root} role="region" aria-label="Mission accomplie">
+    <div
+      className="debrief screen-enter"
+      ref={root}
+      role="region"
+      aria-label={t("Mission accomplie")}
+    >
       <div className="debrief__flash" aria-hidden="true" />
       <div className="debrief__inner">
         <div className="debrief__head">
-          <span className="debrief__stamp stamp stamp--cyan">Transmission déchiffrée</span>
+          <span className="debrief__stamp stamp stamp--cyan">
+            {t("Transmission déchiffrée")}
+          </span>
           <span className="label">
-            Mission {String(mission.number).padStart(2, "0")} · {mission.title}
+            {t("Mission ")}
+            {String(mission.number).padStart(2, "0")} · {mission.title}
           </span>
         </div>
 
@@ -97,27 +129,48 @@ export function Debrief({
 
             <div className="debrief__progress">
               <div className="debrief__progress-row">
-                <span className="label">Opération César</span>
+                <span className="label">
+                  {mission.campaignId === "signal-de-nuit"
+                    ? t("Signal de nuit")
+                    : t("Opération César")}
+                </span>
                 <span className="mono debrief__count">
                   {completedCount}/{total}
                 </span>
               </div>
               <Meter total={total} done={isCompleted} />
               {keyValue !== undefined && (
-                <span className="debrief__key label">Clé consignée au QG · décalage {keyValue}</span>
+                <span className="debrief__key label">
+                  {t("Clé consignée au QG · décalage ")}
+                  {keyValue}
+                </span>
               )}
             </div>
 
             <div className="debrief__actions">
               {hasNext ? (
-                <Button variant="primary" size="lg" arrow onClick={onNext} autoFocus>
-                  Mission suivante
+                <Button
+                  variant="primary"
+                  size="lg"
+                  arrow
+                  onClick={onNext}
+                  autoFocus
+                >
+                  {t("Mission suivante")}
                 </Button>
               ) : (
-                finished && <p className="debrief__end">Toutes les transmissions ont été déchiffrées.</p>
+                finished && (
+                  <p className="debrief__end">
+                    {t("Toutes les transmissions ont été déchiffrées.")}
+                  </p>
+                )
               )}
-              <Button variant={hasNext ? "secondary" : "primary"} size="lg" onClick={onHQ}>
-                Quartier général
+              <Button
+                variant={hasNext ? "secondary" : "primary"}
+                size="lg"
+                onClick={onHQ}
+              >
+                {t("Quartier général")}
               </Button>
             </div>
           </div>

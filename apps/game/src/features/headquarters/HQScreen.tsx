@@ -1,16 +1,19 @@
+import { useText } from "../../app/i18n";
 import { AgentCard } from "../agent/AgentCard";
 import { useGame } from "../../app/GameProvider";
 import { navigate } from "../../app/router";
 import { useCampaign } from "../../app/useCampaign";
-import { DEFAULT_CAMPAIGN_ID } from "../../game/content";
+import { CampaignPicker } from "./CampaignPicker";
 import { ENIGMA_TYPE_LABEL } from "../../game/engine/types";
 import { Button, Frame, Meter, TopBar } from "../../ui/components";
 import { Icon } from "../../ui/Icon";
 import "./hq.css";
 
 export function HQScreen() {
-  const { missionProgress } = useGame();
-  const camp = useCampaign(DEFAULT_CAMPAIGN_ID);
+  const t = useText();
+  const { missionProgress, settings } = useGame();
+  const campaignId = settings.campaignId;
+  const camp = useCampaign(campaignId);
   const missions = camp.campaign?.missions ?? [];
   const currentIdx = camp.next
     ? missions.findIndex((m) => m.id === camp.next!.id)
@@ -19,14 +22,14 @@ export function HQScreen() {
   return (
     <div className="screen hq">
       <TopBar
-        eyebrow="JC · Division Chiffre"
-        title="Quartier général"
+        eyebrow={t("JC · Division Chiffre")}
+        title={t("Quartier général")}
         onBack={() => navigate({ name: "home" })}
         actions={
           <Button
             variant="ghost"
             icon="settings"
-            aria-label="Paramètres"
+            aria-label={t("Paramètres")}
             onClick={() => navigate({ name: "settings" })}
           />
         }
@@ -36,16 +39,17 @@ export function HQScreen() {
 
         <section className="hq__campaign" aria-labelledby="camp-h">
           <div className="hq__campaign-head">
+            <CampaignPicker />
             <span className="label label--cyan">
-              {camp.campaign?.subtitle ?? "Campagne"} ·{" "}
-              {camp.finished ? "Terminée" : "En cours"}
+              {camp.campaign?.subtitle ?? t("Campagne")} ·{" "}
+              {camp.finished ? t("Terminée") : t("En cours")}
             </span>
             <h2 id="camp-h">{camp.campaign?.title ?? "…"}</h2>
             <p>{camp.campaign?.synopsis}</p>
           </div>
           <div className="hq__progress">
             <div className="hq__progress-row">
-              <span className="label">Progression générale</span>
+              <span className="label">{t("Progression générale")}</span>
               <span className="mono hq__count">
                 {camp.completedCount}/{camp.total}
               </span>
@@ -59,7 +63,9 @@ export function HQScreen() {
           {camp.next ? (
             <div className="hq__resume">
               <div>
-                <span className="label label--amber">Mission à poursuivre</span>
+                <span className="label label--amber">
+                  {t("Mission à poursuivre")}
+                </span>
                 <p className="hq__resume-title">
                   <span className="mono">
                     {String(camp.next.number).padStart(2, "0")}
@@ -73,16 +79,19 @@ export function HQScreen() {
                 arrow
                 onClick={() => navigate({ name: "mission", id: camp.next!.id })}
               >
-                {camp.completedCount === 0 ? "Commencer" : "Reprendre"}
+                {camp.completedCount === 0 ? t("Commencer") : t("Reprendre")}
               </Button>
             </div>
           ) : (
             camp.finished && (
               <div className="hq__resume hq__resume--done">
-                <span className="stamp stamp--cyan">Opération terminée</span>
+                <span className="stamp stamp--cyan">
+                  {t("Opération terminée")}
+                </span>
                 <p>
-                  Toutes les transmissions ont été déchiffrées. Vous pouvez
-                  rejouer chaque mission.
+                  {t(
+                    "Toutes les transmissions ont été déchiffrées. Vous pouvez rejouer chaque mission.",
+                  )}
                 </p>
               </div>
             )
@@ -91,13 +100,14 @@ export function HQScreen() {
 
         <section className="hq__missions" aria-labelledby="missions-h">
           <h2 id="missions-h" className="label">
-            Transmissions · {camp.campaign?.title}
+            {t("Transmissions · ")}
+            {camp.campaign?.title}
           </h2>
           <ol className="mlist">
             {missions.map((m) => {
               const done = camp.completed.has(m.id);
               const open = camp.isUnlocked(m.id);
-              const mp = missionProgress(DEFAULT_CAMPAIGN_ID, m.id);
+              const mp = missionProgress(campaignId, m.id);
               const status = done
                 ? "done"
                 : open
@@ -123,12 +133,12 @@ export function HQScreen() {
                       </span>
                       <span className="mrow__main">
                         <span className="mrow__title">
-                          {open ? m.title : "Transmission non interceptée"}
+                          {open ? m.title : t("Transmission non interceptée")}
                         </span>
                         <span className="mrow__meta">
                           {m.keyHidden && m.enigmaType
-                            ? ENIGMA_TYPE_LABEL[m.enigmaType]
-                            : "Clé fournie"}
+                            ? t(ENIGMA_TYPE_LABEL[m.enigmaType])
+                            : t("Clé fournie")}
                           {done && mp.keyFound !== undefined && (
                             <span className="mrow__key mono">
                               {" "}

@@ -1,3 +1,4 @@
+import { useText } from "../../app/i18n";
 import { useState, type FormEvent } from "react";
 import { parseKey } from "../../game/engine/answer";
 import { Button } from "../../ui/components";
@@ -13,6 +14,7 @@ export function KeySlot({
   found?: number;
   onSubmit: (key: number) => Promise<boolean>;
 }) {
+  const t = useText();
   const [value, setValue] = useState("");
   const [state, setState] = useState<"idle" | "checking" | "wrong">("idle");
 
@@ -20,8 +22,13 @@ export function KeySlot({
     return (
       <div className="keyslot keyslot--known">
         <Icon name="key" size={18} />
-        <span className="label label--amber">{given ? "Clé fournie" : "Clé confirmée"}</span>
-        <span className="keyslot__value mono">Décalage {given ? given.value : found}</span>
+        <span className="label label--amber">
+          {given ? t("Clé fournie") : t("Clé confirmée")}
+        </span>
+        <span className="keyslot__value mono">
+          {t("Décalage ")}
+          {given ? given.value : found}
+        </span>
       </div>
     );
   }
@@ -43,13 +50,13 @@ export function KeySlot({
       <div className="keyslot__info">
         <Icon name="lock" size={18} />
         <div>
-          <span className="label label--amber">Clé inconnue</span>
-          <p>Résolvez l'énigme du dossier pour la retrouver.</p>
+          <span className="label label--amber">{t("Clé inconnue")}</span>
+          <p>{t("Résolvez l'énigme du dossier pour la retrouver.")}</p>
         </div>
       </div>
       <div className="keyslot__row">
         <label className="sr-only" htmlFor="key-input">
-          Décalage déduit
+          {t("Décalage déduit")}
         </label>
         <input
           id="key-input"
@@ -67,13 +74,17 @@ export function KeySlot({
             if (state === "wrong") setState("idle");
           }}
         />
-        <Button type="submit" variant="amber" disabled={!value || state === "checking"}>
-          Vérifier la clé
+        <Button
+          type="submit"
+          variant="amber"
+          disabled={!value || state === "checking"}
+        >
+          {t("Vérifier la clé")}
         </Button>
       </div>
       {state === "wrong" && (
         <p id="key-err" className="keyslot__err" role="alert">
-          Clé rejetée. Reprenez le raisonnement.
+          {t("Clé rejetée. Reprenez le raisonnement.")}
         </p>
       )}
     </form>

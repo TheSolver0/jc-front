@@ -1,3 +1,4 @@
+import { useText } from "../../app/i18n";
 import { useState } from "react";
 import { useGame } from "../../app/GameProvider";
 import { avatars, profile, type Avatar } from "../../game/progress/identity";
@@ -6,6 +7,7 @@ import { Emblem } from "./Emblem";
 import "./agent.css";
 
 export function AgentCard() {
+  const t = useText();
   const { progress, updateAgent } = useGame();
   const card = profile(progress);
   const [editing, edit] = useState(false);
@@ -16,19 +18,25 @@ export function AgentCard() {
     { day: "2-digit", month: "short", year: "numeric" },
   );
   return (
-    <section className="hq__agent agent-card" aria-label="Identité d’agent">
+    <section
+      className="hq__agent agent-card"
+      aria-label={t("Identité d’agent")}
+    >
       <header className="mono">
-        <span>Division Chiffre</span>
+        <span>{t("Division Chiffre")}</span>
         <span>{card.serialNumber}</span>
       </header>
       <div className="agent-card__id">
         <Emblem avatar={editing ? avatar : card.avatar} />
         <div>
-          <span className="label label--cyan">{card.rank}</span>
+          <span className="label label--cyan">{t(card.rank)}</span>
           <h2 className="mono">
             {editing ? name.trim().toUpperCase() || "—" : card.codename}
           </h2>
-          <small>Recrutement · {enlisted}</small>
+          <small>
+            {t("Recrutement · ")}
+            {enlisted}
+          </small>
         </div>
       </div>
       {editing ? (
@@ -43,7 +51,7 @@ export function AgentCard() {
           }}
         >
           <label className="label" htmlFor="codename">
-            Indicatif
+            {t("Indicatif")}
           </label>
           <input
             className="field"
@@ -55,7 +63,7 @@ export function AgentCard() {
             maxLength={20}
           />
           <fieldset>
-            <legend className="label">Avatar</legend>
+            <legend className="label">{t("Avatar")}</legend>
             <div className="agent-options">
               {(Object.keys(avatars) as Avatar[]).map((id) => (
                 <label key={id}>
@@ -63,12 +71,12 @@ export function AgentCard() {
                     type="radio"
                     name="avatar"
                     checked={avatar === id}
-                    aria-label={avatars[id]}
+                    aria-label={t(avatars[id])}
                     onChange={() => choose(id)}
                   />
                   <span>
                     <Emblem avatar={id} />
-                    {avatars[id]}
+                    {t(avatars[id])}
                   </span>
                 </label>
               ))}
@@ -76,10 +84,10 @@ export function AgentCard() {
           </fieldset>
           <footer>
             <Button type="submit" variant="primary" disabled={!name.trim()}>
-              Enregistrer
+              {t("Enregistrer")}
             </Button>
             <Button variant="ghost" onClick={() => edit(false)}>
-              Annuler
+              {t("Annuler")}
             </Button>
           </footer>
         </form>
@@ -88,12 +96,14 @@ export function AgentCard() {
           <small>
             {card.next ? (
               <>
-                Prochain grade · {card.next.title}
+                {t("Prochain grade · ")}
+                {t(card.next.title)}
                 <br />
-                {card.completed} / {card.next.minimum} missions
+                {card.completed} / {card.next.minimum}
+                {t(" missions")}
               </>
             ) : (
-              "Grade maximal atteint"
+              t("Grade maximal atteint")
             )}
           </small>
           <Button
@@ -103,12 +113,12 @@ export function AgentCard() {
               edit(true);
             }}
           >
-            Modifier le profil
+            {t("Modifier le profil")}
           </Button>
         </footer>
       )}
       <small className="agent-local">
-        Profil local · Sauvegardes dans Paramètres
+        {t("Profil local · Sauvegardes dans Paramètres")}
       </small>
     </section>
   );

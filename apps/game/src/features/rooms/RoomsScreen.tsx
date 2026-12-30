@@ -1,3 +1,4 @@
+import { useText } from "../../app/i18n";
 import { useEffect, useRef, useState } from "react";
 import type { RoomView } from "@jc/contracts";
 import { navigate } from "../../app/router";
@@ -10,6 +11,7 @@ import "./rooms.css";
 import { currentMatch, startMatch, resetLobby } from "../matches/api";
 
 export function RoomsScreen() {
+  const t = useText();
   const { progress } = useGame();
   const agent = profile(progress);
   const [connected, setConnected] = useState(!!currentLogin());
@@ -38,7 +40,7 @@ export function RoomsScreen() {
         const value = await roomStatus();
         if (active && requested === version.current) {
           if (lastRoom.current && !value)
-            setNotice("Le salon a été fermé ou vous en êtes sorti.");
+            setNotice(t("Le salon a été fermé ou vous en êtes sorti."));
           lastRoom.current = value;
           setRoom(value);
           if (value?.matchActive && value.matchId) {
@@ -63,7 +65,7 @@ export function RoomsScreen() {
           setConnected(!!currentLogin());
           setStale(true);
           setConnectionError(
-            error instanceof Error ? error.message : "Liaison indisponible.",
+            error instanceof Error ? error.message : t("Liaison indisponible."),
           );
         }
       } finally {
@@ -96,7 +98,7 @@ export function RoomsScreen() {
       setNotice(
         error instanceof Error
           ? error.message
-          : "Vérifiez le salon avant de réessayer.",
+          : t("Vérifiez le salon avant de réessayer."),
       );
     } finally {
       setConnected(!!currentLogin());
@@ -109,35 +111,36 @@ export function RoomsScreen() {
       await navigator.clipboard.writeText(room.code);
       setCopied(true);
     } catch {
-      setNotice("Sélectionnez le code d’invitation pour le copier.");
+      setNotice(t("Sélectionnez le code d’invitation pour le copier."));
     }
   }
   return (
     <div className="screen rooms">
       <TopBar
-        eyebrow="JC · Opérations conjointes"
-        title="Salons privés"
+        eyebrow={t("JC · Opérations conjointes")}
+        title={t("Salons privés")}
         onBack={() => navigate({ name: "home" })}
       />
       <main className="screen__content rooms__content screen-enter">
         {!connected ? (
           <section className="rooms__panel">
-            <span className="label label--cyan">Accès agence</span>
-            <h1>Retrouver votre équipe</h1>
+            <span className="label label--cyan">{t("Accès agence")}</span>
+            <h1>{t("Retrouver votre équipe")}</h1>
             <p>
-              Connectez-vous à votre compte de jeu pour créer un salon ou
-              rejoindre une invitation.
+              {t(
+                "Connectez-vous à votre compte de jeu pour créer un salon ou rejoindre une invitation.",
+              )}
             </p>
             <Button
               variant="primary"
               onClick={() => navigate({ name: "settings" })}
             >
-              Accéder à mon compte
+              {t("Accéder à mon compte")}
             </Button>
           </section>
         ) : pending ? (
           <section className="rooms__panel" aria-busy="true">
-            <p>Connexion au réseau de l’agence…</p>
+            <p>{t("Connexion au réseau de l’agence…")}</p>
           </section>
         ) : !room ? (
           <div className="rooms__launch">
@@ -145,9 +148,11 @@ export function RoomsScreen() {
               <div className="rooms__identity">
                 <Emblem avatar={agent.avatar} />
                 <div>
-                  <span className="label label--cyan">Votre indicatif</span>
+                  <span className="label label--cyan">
+                    {t("Votre indicatif")}
+                  </span>
                   <h1>{agent.codename}</h1>
-                  <p>Salon privé · jusqu’à 4 agents</p>
+                  <p>{t("Salon privé · jusqu’à 4 agents")}</p>
                 </div>
               </div>
               <Button
@@ -164,7 +169,7 @@ export function RoomsScreen() {
                   )
                 }
               >
-                Créer un salon
+                {t("Créer un salon")}
               </Button>
             </section>
             <form
@@ -181,8 +186,8 @@ export function RoomsScreen() {
                 );
               }}
             >
-              <h2>Rejoindre un salon</h2>
-              <label htmlFor="invitation">Code d’invitation</label>
+              <h2>{t("Rejoindre un salon")}</h2>
+              <label htmlFor="invitation">{t("Code d’invitation")}</label>
               <input
                 className="field mono"
                 id="invitation"
@@ -205,7 +210,7 @@ export function RoomsScreen() {
                 type="submit"
                 disabled={busy || stale || invitation.length !== 16}
               >
-                Rejoindre
+                {t("Rejoindre")}
               </Button>
             </form>
           </div>
@@ -213,15 +218,17 @@ export function RoomsScreen() {
           <>
             <section className="rooms__panel rooms__brief">
               <div>
-                <span className="label label--cyan">Canal privé</span>
-                <h1>Salon opérationnel</h1>
+                <span className="label label--cyan">{t("Canal privé")}</span>
+                <h1>{t("Salon opérationnel")}</h1>
                 <p>
-                  {room.members.length} / {room.capacity} agents · {readyCount}{" "}
-                  {readyCount === 1 ? "agent prêt" : "agents prêts"}
+                  {room.members.length} / {room.capacity}
+                  {t(" agents · ")}
+                  {readyCount}{" "}
+                  {readyCount === 1 ? t("agent prêt") : t("agents prêts")}
                 </p>
               </div>
               <div className="rooms__invite">
-                <label htmlFor="room-code">Invitation</label>
+                <label htmlFor="room-code">{t("Invitation")}</label>
                 <input
                   id="room-code"
                   className="field mono"
@@ -230,11 +237,14 @@ export function RoomsScreen() {
                   onFocus={(e) => e.target.select()}
                 />
                 <Button onClick={copyCode}>
-                  {copied ? "Copié" : "Copier le code"}
+                  {copied ? t("Copié") : t("Copier le code")}
                 </Button>
               </div>
             </section>
-            <section aria-label="Agents du salon" className="rooms__roster">
+            <section
+              aria-label={t("Agents du salon")}
+              className="rooms__roster"
+            >
               {room.members.map((member) => (
                 <article className="rooms__member" key={member.id}>
                   <Emblem
@@ -242,8 +252,8 @@ export function RoomsScreen() {
                   />
                   <div>
                     <span className="label">
-                      {member.host ? "Hôte" : "Agent"}
-                      {member.id === room.selfId ? " · Vous" : ""}
+                      {member.host ? t("Hôte") : t("Agent")}
+                      {member.id === room.selfId ? t(" · Vous") : ""}
                     </span>
                     <h2>{member.alias}</h2>
                     <span
@@ -253,9 +263,9 @@ export function RoomsScreen() {
                     >
                       {member.online
                         ? member.ready
-                          ? "Prêt"
-                          : "Disponible"
-                        : "Hors ligne"}
+                          ? t("Prêt")
+                          : t("Disponible")
+                        : t("Hors ligne")}
                     </span>
                   </div>
                 </article>
@@ -265,18 +275,20 @@ export function RoomsScreen() {
                 (_, i) => (
                   <article className="rooms__member rooms__empty" key={i}>
                     <span className="rooms__slot">+</span>
-                    <span>Place disponible</span>
+                    <span>{t("Place disponible")}</span>
                   </article>
                 ),
               )}
             </section>
             <section className="rooms__panel rooms__actions">
               <div>
-                <h2>Préparation de l’équipe</h2>
+                <h2>{t("Préparation de l’équipe")}</h2>
                 <p>
                   {room.matchId
-                    ? "La manche est en cours ou en débriefing."
-                    : "Dès que deux agents au moins sont présents et que chacun est prêt, l’hôte peut lancer la manche."}
+                    ? t("La manche est en cours ou en débriefing.")
+                    : t(
+                        "Dès que deux agents au moins sont présents et que chacun est prêt, l’hôte peut lancer la manche.",
+                      )}
                 </p>
               </div>
               <div>
@@ -289,8 +301,8 @@ export function RoomsScreen() {
                       }
                     >
                       {room.matchActive
-                        ? "Reprendre la manche"
-                        : "Voir le résultat"}
+                        ? t("Reprendre la manche")
+                        : t("Voir le résultat")}
                     </Button>
                     {me?.host && !room.matchActive && (
                       <Button
@@ -302,7 +314,7 @@ export function RoomsScreen() {
                           })
                         }
                       >
-                        Nouvelle manche
+                        {t("Nouvelle manche")}
                       </Button>
                     )}
                   </>
@@ -321,7 +333,9 @@ export function RoomsScreen() {
                         )
                       }
                     >
-                      {me?.ready ? "Annuler ma disponibilité" : "Je suis prêt"}
+                      {me?.ready
+                        ? t("Annuler ma disponibilité")
+                        : t("Je suis prêt")}
                     </Button>
                     {me?.host && (
                       <Button
@@ -340,7 +354,7 @@ export function RoomsScreen() {
                           })
                         }
                       >
-                        Lancer la manche
+                        {t("Lancer la manche")}
                       </Button>
                     )}
                   </>
@@ -351,14 +365,14 @@ export function RoomsScreen() {
                     disabled={busy || stale || room.matchActive}
                     onClick={() => setConfirmLeave(true)}
                   >
-                    {me?.host ? "Fermer le salon" : "Quitter le salon"}
+                    {me?.host ? t("Fermer le salon") : t("Quitter le salon")}
                   </Button>
                 ) : (
                   <>
                     <p>
                       {me?.host
-                        ? "Le salon sera fermé pour tous les agents."
-                        : "Vous quitterez le salon."}
+                        ? t("Le salon sera fermé pour tous les agents.")
+                        : t("Vous quitterez le salon.")}
                     </p>
                     <Button
                       variant="danger"
@@ -369,10 +383,10 @@ export function RoomsScreen() {
                         )
                       }
                     >
-                      Confirmer
+                      {t("Confirmer")}
                     </Button>
                     <Button onClick={() => setConfirmLeave(false)}>
-                      Annuler
+                      {t("Annuler")}
                     </Button>
                   </>
                 )}
@@ -384,7 +398,7 @@ export function RoomsScreen() {
           <p className="rooms__notice" role="status">
             {connectionError || notice}
             {stale && connected
-              ? " · Nouvelle vérification automatique en cours."
+              ? t(" · Nouvelle vérification automatique en cours.")
               : ""}
           </p>
         )}

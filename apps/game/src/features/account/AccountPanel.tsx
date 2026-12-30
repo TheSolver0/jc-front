@@ -1,3 +1,4 @@
+import { useText } from "../../app/i18n";
 import { useState } from "react";
 import { useGame } from "../../app/GameProvider";
 import { parseProgress, summary } from "../../game/progress/transfer";
@@ -13,6 +14,7 @@ import { RecoveryForm } from "./RecoveryForm";
 import { AnalyticsPreference } from "./analytics";
 import "./account.css";
 export function AccountPanel() {
+  const t = useText();
   const { progress, restoreProgress } = useGame();
   const [login, setLogin] = useState(currentLogin);
   const [creating, create] = useState(false);
@@ -28,7 +30,7 @@ export function AccountPanel() {
       await operation();
     } catch (e) {
       show(null);
-      report(e instanceof Error ? e.message : "Opération impossible.");
+      report(e instanceof Error ? e.message : t("Opération impossible."));
     } finally {
       setLogin(currentLogin());
       wait(false);
@@ -47,24 +49,26 @@ export function AccountPanel() {
         snapshot.length > 65536 ||
         new Blob([JSON.stringify(body)]).size > 90000
       )
-        throw Error("Dossier trop volumineux. Utilisez l’export JSON.");
+        throw Error(t("Dossier trop volumineux. Utilisez l’export JSON."));
       show(await sync(body));
-      report("Partie enregistrée sur le serveur.");
+      report(t("Partie enregistrée sur le serveur."));
     } else if (choice === "receive" && remote.progress) {
       const fresh = await sync();
       if (fresh.revision !== remote.revision)
         throw Error(
-          "La partie distante a changé. Actualisez avant de choisir.",
+          t("La partie distante a changé. Actualisez avant de choisir."),
         );
       restoreProgress(remote.progress);
       report(
-        "Partie restaurée. Votre ancienne partie reste accessible dans Partie précédente.",
+        t(
+          "Partie restaurée. Votre ancienne partie reste accessible dans Partie précédente.",
+        ),
       );
     }
   }
   return (
-    <section className="set-group cloud" aria-label="Compte de jeu">
-      <h2 className="label label--cyan">Compte de jeu · Facultatif</h2>
+    <section className="set-group cloud" aria-label={t("Compte de jeu")}>
+      <h2 className="label label--cyan">{t("Compte de jeu · Facultatif")}</h2>
       <fieldset disabled={busy}>
         {!login ? (
           <form
@@ -84,11 +88,12 @@ export function AccountPanel() {
             }}
           >
             <p>
-              Jouez en invité ou retrouvez votre partie sur un autre appareil.
-              Aucune copie automatique.
+              {t(
+                "Jouez en invité ou retrouvez votre partie sur un autre appareil. Aucune copie automatique.",
+              )}
             </p>
             <label>
-              Identifiant du compte
+              {t("Identifiant du compte")}
               <input
                 className="field"
                 name="login"
@@ -100,7 +105,7 @@ export function AccountPanel() {
               />
             </label>
             <label>
-              Mot de passe · 15 à 128 caractères
+              {t("Mot de passe · 15 à 128 caractères")}
               <input
                 className="field"
                 name="password"
@@ -113,13 +118,14 @@ export function AccountPanel() {
             </label>
             {creating && (
               <p>
-                Identifiant distinct de l’indicatif. Conservez votre mot de
-                passe et générez un code de secours après votre inscription.
+                {t(
+                  "Identifiant distinct de l’indicatif. Conservez votre mot de passe et générez un code de secours après votre inscription.",
+                )}
               </p>
             )}
             <div>
               <Button variant="primary" type="submit">
-                {creating ? "Créer mon compte" : "Se connecter"}
+                {creating ? t("Créer mon compte") : t("Se connecter")}
               </Button>
               <Button
                 variant="ghost"
@@ -128,7 +134,7 @@ export function AccountPanel() {
                   report("");
                 }}
               >
-                {creating ? "Déjà inscrit" : "Créer un compte"}
+                {creating ? t("Déjà inscrit") : t("Créer un compte")}
               </Button>
             </div>
           </form>
@@ -136,7 +142,7 @@ export function AccountPanel() {
           <>
             <div>
               <strong>{login}</strong>
-              <Button onClick={() => run(refresh)}>Actualiser</Button>
+              <Button onClick={() => run(refresh)}>{t("Actualiser")}</Button>
               <Button
                 variant="ghost"
                 onClick={() =>
@@ -147,30 +153,36 @@ export function AccountPanel() {
                   })
                 }
               >
-                Déconnexion
+                {t("Déconnexion")}
               </Button>
             </div>
             <p>
-              Session limitée à cet onglet, jusqu’au rechargement. La
-              déconnexion conserve la partie locale.
+              {t(
+                "Session limitée à cet onglet, jusqu’au rechargement. La déconnexion conserve la partie locale.",
+              )}
             </p>
             {remote && (
               <>
-                <p>Appareil · {summary(progress)}</p>
                 <p>
-                  Serveur ·{" "}
-                  {remote.progress ? summary(remote.progress) : "Aucune partie"}{" "}
+                  {t("Appareil · ")}
+                  {summary(progress)}
+                </p>
+                <p>
+                  {t("Serveur ·")}{" "}
+                  {remote.progress
+                    ? summary(remote.progress)
+                    : t("Aucune partie")}{" "}
                   {remote.savedAt &&
                     " · " + new Date(remote.savedAt).toLocaleString("fr-FR")}
                 </p>
                 {!choice ? (
                   <div>
                     <Button onClick={() => choose("send")}>
-                      Envoyer ma partie
+                      {t("Envoyer ma partie")}
                     </Button>
                     {remote.progress && (
                       <Button onClick={() => choose("receive")}>
-                        Restaurer du serveur
+                        {t("Restaurer du serveur")}
                       </Button>
                     )}
                   </div>
@@ -178,16 +190,22 @@ export function AccountPanel() {
                   <>
                     <p>
                       {choice === "send"
-                        ? "Votre profil, vos missions, notes et brouillons seront transmis et remplaceront la copie distante."
-                        : "Votre partie locale sera remplacée. Une seule copie de secours sera conservée sur cet appareil."}
+                        ? t(
+                            "Votre profil, vos missions, notes et brouillons seront transmis et remplaceront la copie distante.",
+                          )
+                        : t(
+                            "Votre partie locale sera remplacée. Une seule copie de secours sera conservée sur cet appareil.",
+                          )}
                     </p>
                     <div>
                       <Button variant="amber" onClick={() => run(confirm)}>
                         {choice === "send"
-                          ? "Confirmer l’envoi"
-                          : "Confirmer la restauration"}
+                          ? t("Confirmer l’envoi")
+                          : t("Confirmer la restauration")}
                       </Button>
-                      <Button onClick={() => choose(null)}>Annuler</Button>
+                      <Button onClick={() => choose(null)}>
+                        {t("Annuler")}
+                      </Button>
                     </div>
                   </>
                 )}
@@ -206,7 +224,7 @@ export function AccountPanel() {
         }}
       />
       {login && <AnalyticsPreference key={login} login={login} />}
-      <p role="status">{busy ? "Connexion en cours…" : message}</p>
+      <p role="status">{busy ? t("Connexion en cours…") : message}</p>
     </section>
   );
 }

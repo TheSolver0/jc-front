@@ -1,3 +1,4 @@
+import { useText } from "../../app/i18n";
 import { useState } from "react";
 import { Button } from "../../ui/components";
 import { recoverAccount, manageAccount } from "./cloud";
@@ -9,6 +10,7 @@ export function RecoveryForm({
   connected: boolean;
   onDone: (message: string) => void;
 }) {
+  const t = useText();
   const [choice, setChoice] = useState<"code" | "recover" | "delete" | null>(
     null,
   );
@@ -21,15 +23,15 @@ export function RecoveryForm({
         {connected ? (
           <>
             <Button variant="ghost" onClick={() => setChoice("code")}>
-              Code de secours
+              {t("Code de secours")}
             </Button>
             <Button variant="danger" onClick={() => setChoice("delete")}>
-              Supprimer le compte
+              {t("Supprimer le compte")}
             </Button>
           </>
         ) : (
           <Button variant="ghost" onClick={() => setChoice("recover")}>
-            Mot de passe oublié
+            {t("Mot de passe oublié")}
           </Button>
         )}
       </div>
@@ -67,7 +69,7 @@ export function RecoveryForm({
             form.reset();
           }
         } catch (e) {
-          setError(e instanceof Error ? e.message : "Opération impossible.");
+          setError(e instanceof Error ? e.message : t("Opération impossible."));
         } finally {
           setBusy(false);
         }
@@ -75,15 +77,15 @@ export function RecoveryForm({
     >
       <h3>
         {choice === "recover"
-          ? "Récupérer mon compte"
+          ? t("Récupérer mon compte")
           : choice === "delete"
-            ? "Supprimer définitivement mon compte"
-            : "Générer un code de secours"}
+            ? t("Supprimer définitivement mon compte")
+            : t("Générer un code de secours")}
       </h3>
       {choice === "recover" && (
         <>
           <label>
-            Identifiant
+            {t("Identifiant")}
             <input
               className="field"
               name="access-login"
@@ -93,7 +95,7 @@ export function RecoveryForm({
             />
           </label>
           <label>
-            Code de secours
+            {t("Code de secours")}
             <input
               className="field"
               name="access-code"
@@ -106,19 +108,21 @@ export function RecoveryForm({
       )}
       {choice === "code" && (
         <p>
-          Conservez le code dans un endroit privé. Chaque nouveau code remplace
-          le précédent.
+          {t(
+            "Conservez le code dans un endroit privé. Chaque nouveau code remplace le précédent.",
+          )}
         </p>
       )}
       {choice === "delete" && (
         <p>
-          Le compte et sa sauvegarde distante seront supprimés définitivement.
-          Les parties enregistrées sur cet appareil sont conservées.
+          {t(
+            "Le compte et sa sauvegarde distante seront supprimés définitivement. Les parties enregistrées sur cet appareil sont conservées.",
+          )}
         </p>
       )}
       {code ? (
         <label>
-          Code de secours à conserver
+          {t("Code de secours à conserver")}
           <input
             className="field mono"
             readOnly
@@ -130,8 +134,8 @@ export function RecoveryForm({
         <fieldset disabled={busy}>
           <label>
             {choice === "recover"
-              ? "Nouveau mot de passe"
-              : "Mot de passe actuel"}
+              ? t("Nouveau mot de passe")
+              : t("Mot de passe actuel")}
             <input
               className="field"
               type="password"
@@ -146,8 +150,10 @@ export function RecoveryForm({
           </label>
           {choice === "delete" && (
             <label>
-              <input type="checkbox" required /> Je confirme la suppression
-              définitive de mon compte et de sa sauvegarde distante.
+              <input type="checkbox" required />
+              {t(
+                " Je confirme la suppression définitive de mon compte et de sa sauvegarde distante.",
+              )}
             </label>
           )}
           <Button
@@ -155,14 +161,14 @@ export function RecoveryForm({
             variant={choice === "delete" ? "danger" : "primary"}
           >
             {choice === "delete"
-              ? "Supprimer définitivement"
+              ? t("Supprimer définitivement")
               : choice === "recover"
-                ? "Réinitialiser le mot de passe"
-                : "Générer le code"}
+                ? t("Réinitialiser le mot de passe")
+                : t("Générer le code")}
           </Button>
         </fieldset>
       )}
-      <div role="status">{busy ? "Traitement en cours…" : error}</div>
+      <div role="status">{busy ? t("Traitement en cours…") : error}</div>
       <Button
         disabled={busy}
         onClick={() => {
@@ -172,7 +178,7 @@ export function RecoveryForm({
           onDone("");
         }}
       >
-        {code ? "Fermer" : "Annuler"}
+        {code ? t("Fermer") : t("Annuler")}
       </Button>
     </form>
   );

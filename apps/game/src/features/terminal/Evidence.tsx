@@ -6,7 +6,13 @@ const VISUALS: Record<string, (p: { className?: string }) => JSX.Element> = {
   facade: Facade,
 };
 
-export function Evidence({ item, index }: { item: EvidenceItem; index: number }) {
+export function Evidence({
+  item,
+  index,
+}: {
+  item: EvidenceItem;
+  index: number;
+}) {
   const ref = `PIÈCE ${String(index + 1).padStart(2, "0")}`;
   return (
     <figure className={`evidence evidence--${item.kind}`}>

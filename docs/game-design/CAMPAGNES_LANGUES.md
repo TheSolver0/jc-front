@@ -1,0 +1,7 @@
+# Campagnes et langue
+
+Le sélecteur de campagne se trouve dans l'accueil et le QG. Opération César dispose de ses quinze missions historiques. Signal de nuit présente quatre nouvelles missions autour du relais côtier et des personnages Alba Njo et Silas Kern. Les dossiers progressent indépendamment. Les anciens identifiants, règles de chiffrement, réponses et clés de JC restent inchangés. Les liens de mission continuent d'identifier une mission unique entre les campagnes.
+
+Paramètres → Language permet de choisir français ou anglais. La préférence est locale. Les deux campagnes ont des titres, briefings, indices, débriefings et consignes d'énigme traduits. Les preuves qui dépendent de leur orthographe restent en français avec des indications en anglais. Les textes à déchiffrer gardent la langue de la transmission originale et les clés exactes. Le prologue L'œil de papier dispose de sous-titres anglais. Les éléments historiques et certaines chaînes dynamiques, erreurs et outils de supervision restent en français. La traduction concerne le client solo intégré, sans modifier l'ancien client HTTP expérimental.
+
+La migration 202612300006_night_signal ajoute le catalogue de la campagne II. Le contenu solo reste local. Le test english.test.ts compare le chiffrement et les réponses entre les deux langues. Le scénario campaigns.spec.ts exerce la sélection puis la navigation dans les deux langues.

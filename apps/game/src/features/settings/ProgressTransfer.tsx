@@ -1,3 +1,4 @@
+import { useText } from "../../app/i18n";
 import { useRef, useState } from "react";
 import { useGame } from "../../app/GameProvider";
 import type { PlayerProgress } from "../../game/progress/model";
@@ -12,6 +13,7 @@ import { Button } from "../../ui/components";
 import "./transfer.css";
 
 export function ProgressTransfer() {
+  const t = useText();
   const { progress, restoreProgress } = useGame();
   const input = useRef<HTMLInputElement>(null);
   const [candidate, preview] = useState<PlayerProgress | null>(null);
@@ -27,10 +29,12 @@ export function ProgressTransfer() {
       link.click();
       link.remove();
       setTimeout(() => URL.revokeObjectURL(link.href), 30000);
-      report("Export demandé. Vérifiez vos téléchargements.");
+      report(t("Export demandé. Vérifiez vos téléchargements."));
     } catch {
       report(
-        "Export impossible. Vérifiez le format et la taille de votre progression.",
+        t(
+          "Export impossible. Vérifiez le format et la taille de votre progression.",
+        ),
       );
     }
   }
@@ -38,14 +42,16 @@ export function ProgressTransfer() {
     preview(null);
     report("");
     if (file.size > maxBytes) {
-      report("Fichier trop volumineux. Maximum 2 Mio.");
+      report(t("Fichier trop volumineux. Maximum 2 Mio."));
       return;
     }
     setReading(true);
     try {
       preview(parseProgress(await file.text()));
     } catch {
-      report("Fichier illisible ou incompatible. Votre partie reste intacte.");
+      report(
+        t("Fichier illisible ou incompatible. Votre partie reste intacte."),
+      );
     } finally {
       setReading(false);
     }
@@ -56,28 +62,32 @@ export function ProgressTransfer() {
       restoreProgress(candidate);
       preview(null);
       report(
-        "Progression restaurée. La partie précédente reste disponible sur cet appareil.",
+        t(
+          "Progression restaurée. La partie précédente reste disponible sur cet appareil.",
+        ),
       );
     } catch {
       report(
-        "Restauration impossible. Vérifiez l’espace disponible et rechargez la page si la partie a changé.",
+        t(
+          "Restauration impossible. Vérifiez l’espace disponible et rechargez la page si la partie a changé.",
+        ),
       );
     }
   }
   return (
     <div className="transfer">
-      <h3 className="set-row__label">Transférer ma partie</h3>
+      <h3 className="set-row__label">{t("Transférer ma partie")}</h3>
       <p className="set-row__hint">
-        Le fichier JSON contient votre indicatif, vos missions, vos notes et vos
-        brouillons en clair. Gardez-le privé. Vos réglages restent sur cet
-        appareil.
+        {t(
+          "Le fichier JSON contient votre indicatif, vos missions, vos notes et vos brouillons en clair. Gardez-le privé. Vos réglages restent sur cet appareil.",
+        )}
       </p>
       <input
         ref={input}
         type="file"
         hidden
         accept=".json,application/json"
-        aria-label="Fichier de progression"
+        aria-label={t("Fichier de progression")}
         onChange={(e) => {
           const file = e.target.files?.[0];
           e.target.value = "";
@@ -85,9 +95,9 @@ export function ProgressTransfer() {
         }}
       />
       <div className="transfer__actions">
-        <Button onClick={download}>Exporter</Button>
+        <Button onClick={download}>{t("Exporter")}</Button>
         <Button disabled={reading} onClick={() => input.current?.click()}>
-          Importer
+          {t("Importer")}
         </Button>
         {previous && (
           <Button
@@ -99,26 +109,33 @@ export function ProgressTransfer() {
                 preview(parseProgress(JSON.stringify(previous)));
               } catch {
                 preview(null);
-                report("Copie locale illisible.");
+                report(t("Copie locale illisible."));
               }
             }}
           >
-            Partie précédente
+            {t("Partie précédente")}
           </Button>
         )}
       </div>
       {candidate && (
         <div className="transfer__preview">
-          <strong>Comparer avant de remplacer</strong>
-          <p>Sur cet appareil · {summary(progress)}</p>
-          <p>À restaurer · {summary(candidate)}</p>
+          <strong>{t("Comparer avant de remplacer")}</strong>
+          <p>
+            {t("Sur cet appareil · ")}
+            {summary(progress)}
+          </p>
+          <p>
+            {t("À restaurer · ")}
+            {summary(candidate)}
+          </p>
           <p className="set-row__hint">
-            Les parties ne seront pas fusionnées. La partie actuelle deviendra
-            la seule copie de secours.
+            {t(
+              "Les parties ne seront pas fusionnées. La partie actuelle deviendra la seule copie de secours.",
+            )}
           </p>
           <div className="transfer__actions">
             <Button variant="amber" onClick={confirm}>
-              Remplacer ma partie
+              {t("Remplacer ma partie")}
             </Button>
             <Button
               variant="ghost"
@@ -127,12 +144,12 @@ export function ProgressTransfer() {
                 report("");
               }}
             >
-              Annuler
+              {t("Annuler")}
             </Button>
           </div>
         </div>
       )}
-      <div role="status">{reading ? "Lecture en cours…" : message}</div>
+      <div role="status">{reading ? t("Lecture en cours…") : message}</div>
     </div>
   );
 }

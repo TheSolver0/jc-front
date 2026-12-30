@@ -1,3 +1,4 @@
+import { useText } from "../../app/i18n";
 import { useEffect, useRef, useState } from "react";
 import type { MatchView } from "@jc/contracts";
 import { navigate } from "../../app/router";
@@ -10,6 +11,7 @@ import { sfx } from "../../audio/sfx";
 import "./matches.css";
 
 export function MatchScreen({ id }: { id: string }) {
+  const t = useText();
   const [match, show] = useState<MatchView | null>(null);
   const [selected, select] = useState(0);
   const [answer, write] = useState("");
@@ -42,7 +44,9 @@ export function MatchScreen({ id }: { id: string }) {
         }
       } catch (e) {
         if (active && received === version.current)
-          setError(e instanceof Error ? e.message : "Connexion interrompue.");
+          setError(
+            e instanceof Error ? e.message : t("Connexion interrompue."),
+          );
       } finally {
         if (active && currentLogin()) timer = setTimeout(poll, 1500);
       }
@@ -89,8 +93,8 @@ export function MatchScreen({ id }: { id: string }) {
       accept(result.match);
       setFeedback(
         result.correct
-          ? "Transmission déchiffrée · +100 points"
-          : "Réponse incorrecte.",
+          ? t("Transmission déchiffrée · +100 points")
+          : t("Réponse incorrecte."),
       );
       if (result.correct) {
         sfx.play("success");
@@ -100,7 +104,7 @@ export function MatchScreen({ id }: { id: string }) {
       setError(
         e instanceof Error
           ? e.message
-          : "Vérifiez votre score avant de réessayer.",
+          : t("Vérifiez votre score avant de réessayer."),
       );
     } finally {
       setPending(false);
@@ -109,21 +113,21 @@ export function MatchScreen({ id }: { id: string }) {
   return (
     <div className="screen rooms match">
       <TopBar
-        eyebrow="JC · Interceptions compétitives"
-        title="Course au chiffre"
+        eyebrow={t("JC · Interceptions compétitives")}
+        title={t("Course au chiffre")}
         onBack={() => navigate({ name: "rooms" })}
       />
       <main className="screen__content rooms__content screen-enter">
         {!currentLogin() ? (
           <section className="rooms__panel">
-            <p>Reconnectez-vous pour reprendre la partie.</p>
+            <p>{t("Reconnectez-vous pour reprendre la partie.")}</p>
             <Button onClick={() => navigate({ name: "settings" })}>
-              Accéder à mon compte
+              {t("Accéder à mon compte")}
             </Button>
           </section>
         ) : !match ? (
           <section className="rooms__panel">
-            <p>{error || "Chargement de la partie…"}</p>
+            <p>{error || t("Chargement de la partie…")}</p>
           </section>
         ) : (
           <>
@@ -131,21 +135,22 @@ export function MatchScreen({ id }: { id: string }) {
               <div>
                 <span className="label label--cyan">
                   {match.phase === "finished"
-                    ? "Débriefing"
+                    ? t("Débriefing")
                     : match.phase === "countdown"
-                      ? "Départ imminent"
-                      : "Interceptions en cours"}
+                      ? t("Départ imminent")
+                      : t("Interceptions en cours")}
                 </span>
                 <h1>
                   {match.phase === "finished"
-                    ? "Résultat de la manche"
+                    ? t("Résultat de la manche")
                     : match.phase === "countdown"
-                      ? "À vos postes"
-                      : "Déchiffrez les transmissions"}
+                      ? t("À vos postes")
+                      : t("Déchiffrez les transmissions")}
                 </h1>
                 <p>
-                  Cinq messages · 100 points par message · 3 essais par
-                  transmission
+                  {t(
+                    "Cinq messages · 100 points par message · 3 essais par transmission",
+                  )}
                 </p>
               </div>
               {match.phase !== "finished" && (
@@ -157,11 +162,14 @@ export function MatchScreen({ id }: { id: string }) {
               )}
             </section>
             <div className="match__grid">
-              <section className="rooms__panel" aria-label="Score de la partie">
+              <section
+                className="rooms__panel"
+                aria-label={t("Score de la partie")}
+              >
                 <h2>
                   {match.phase === "finished"
-                    ? "Classement de la manche"
-                    : "Scores"}
+                    ? t("Classement de la manche")
+                    : t("Scores")}
                 </h2>
                 {sorted.map((p) => (
                   <article className="match__player" key={p.id}>
@@ -170,13 +178,13 @@ export function MatchScreen({ id }: { id: string }) {
                       <strong>{p.alias}</strong>
                       <small>
                         {p.id === match.selfId
-                          ? "Vous"
+                          ? t("Vous")
                           : match.phase === "finished"
-                            ? "Place " +
+                            ? t("Place ") +
                               (1 +
                                 sorted.filter((other) => other.score > p.score)
                                   .length)
-                            : "Agent"}
+                            : t("Agent")}
                       </small>
                     </div>
                     <strong className="mono">{p.score}</strong>
@@ -185,34 +193,39 @@ export function MatchScreen({ id }: { id: string }) {
               </section>
               <section className="rooms__panel match__terminal">
                 {match.phase === "countdown" ? (
-                  <p>Le serveur ouvre les cinq messages au signal de départ.</p>
+                  <p>
+                    {t(
+                      "Le serveur ouvre les cinq messages au signal de départ.",
+                    )}
+                  </p>
                 ) : match.phase === "finished" ? (
                   <>
                     <h2>
                       {sorted.find((p) => p.id === match.selfId)?.score ===
                         sorted[0]?.score && !!sorted[0]?.score
-                        ? "Mission gagnée"
-                        : "Mission terminée"}
+                        ? t("Mission gagnée")
+                        : t("Mission terminée")}
                     </h2>
                     <p>
-                      Résultat enregistré au serveur. Les scores à égalité
-                      partagent la même place.
+                      {t(
+                        "Résultat enregistré au serveur. Les scores à égalité partagent la même place.",
+                      )}
                     </p>
                     <Button
                       variant="primary"
                       onClick={() => navigate({ name: "rooms" })}
                     >
-                      Retour au salon
+                      {t("Retour au salon")}
                     </Button>
                     <Button onClick={() => navigate({ name: "records" })}>
-                      Classement et décorations
+                      {t("Classement et décorations")}
                     </Button>
                   </>
                 ) : (
                   <>
                     <nav
                       className="match__questions"
-                      aria-label="Transmissions"
+                      aria-label={t("Transmissions")}
                     >
                       {match.questions.map((q) => (
                         <button
@@ -240,16 +253,17 @@ export function MatchScreen({ id }: { id: string }) {
                     {question && (
                       <>
                         <span className="label label--amber">
-                          Clé de César · {question.shift}
+                          {t("Clé de César · ")}
+                          {question.shift}
                         </span>
                         <p className="match__cipher mono">
                           {question.ciphertext}
                         </p>
                         <small>
                           {question.solved
-                            ? "Déchiffrée"
+                            ? t("Déchiffrée")
                             : question.attempts >= 3
-                              ? "Tentatives épuisées"
+                              ? t("Tentatives épuisées")
                               : 3 - question.attempts + " essais restants"}
                         </small>
                         {ready && (
@@ -260,7 +274,7 @@ export function MatchScreen({ id }: { id: string }) {
                             }}
                           >
                             <label htmlFor="match-answer">
-                              Message en clair
+                              {t("Message en clair")}
                             </label>
                             <input
                               id="match-answer"
@@ -277,7 +291,7 @@ export function MatchScreen({ id }: { id: string }) {
                               variant="primary"
                               disabled={pending || !answer.trim() || !!error}
                             >
-                              Transmettre
+                              {t("Transmettre")}
                             </Button>
                           </form>
                         )}
@@ -292,7 +306,8 @@ export function MatchScreen({ id }: { id: string }) {
         )}
         {error && (
           <p role="alert" className="rooms__notice">
-            {error} · Actualisation automatique
+            {error}
+            {t(" · Actualisation automatique")}
           </p>
         )}
       </main>

@@ -1,3 +1,4 @@
+import { useText } from "../../app/i18n";
 const LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
 
 /**
@@ -5,8 +6,14 @@ const LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
  * Pas d'alphabet chiffré, pas de décalage, pas de correspondance, pas de clé.
  */
 export function AlphabetStrip({ id }: { id?: string }) {
+  const t = useText();
   return (
-    <div className="alphabet" id={id} role="group" aria-label="Alphabet de référence">
+    <div
+      className="alphabet"
+      id={id}
+      role="group"
+      aria-label={t("Alphabet de référence")}
+    >
       <ol className="alphabet__grid">
         {LETTERS.map((l) => (
           <li key={l} className="alphabet__cell">

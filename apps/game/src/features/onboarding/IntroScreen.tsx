@@ -73,8 +73,9 @@ export function IntroScreen({ then }: { then: "mission" | "home" }) {
           window.innerWidth < 850 ||
           !!(navigator as Navigator & { connection?: { saveData: boolean } })
             .connection?.saveData,
+        settings.language,
       ),
-    [],
+    [settings.language],
   );
   const finish = () => {
     track("intro_complete");
@@ -116,6 +117,7 @@ export function IntroScreen({ then }: { then: "mission" | "home" }) {
       <div style={{ height: "var(--app-h)" }}>
         <Player
           film={film}
+          language={settings.language}
           vars={vars}
           reduced={reducedMotion}
           mix={mix}
