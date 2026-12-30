@@ -7,6 +7,7 @@ import { Button, TopBar } from "../../ui/components";
 import { Emblem } from "../agent/Emblem";
 import { currentLogin, roomAction, roomStatus } from "../account/cloud";
 import "./rooms.css";
+import { currentMatch, startMatch, resetLobby } from "../matches/api";
 
 export function RoomsScreen() {
   const { progress } = useGame();
@@ -40,6 +41,20 @@ export function RoomsScreen() {
             setNotice("Le salon a été fermé ou vous en êtes sorti.");
           lastRoom.current = value;
           setRoom(value);
+          if (value?.matchActive && value.matchId) {
+            navigate({ name: "match", id: value.matchId });
+            return;
+          }
+          if (!value) {
+            const activeMatch = await currentMatch();
+            if (
+              active &&
+              requested === version.current &&
+              activeMatch?.phase !== "finished" &&
+              activeMatch
+            )
+              navigate({ name: "match", id: activeMatch.id });
+          }
           setStale(false);
           setConnectionError("");
         }
@@ -259,30 +274,81 @@ export function RoomsScreen() {
               <div>
                 <h2>Préparation de l’équipe</h2>
                 <p>
-                  Les agents peuvent signaler leur disponibilité. Le départ en
-                  mission sera ajouté à la prochaine étape.
+                  {room.matchId
+                    ? "La manche est en cours ou en débriefing."
+                    : "Dès que deux agents au moins sont présents et que chacun est prêt, l’hôte peut lancer la manche."}
                 </p>
               </div>
               <div>
-                <Button
-                  variant="primary"
-                  disabled={busy || stale || !me}
-                  onClick={() =>
-                    command(() =>
-                      roomAction({
-                        action: "ready",
-                        code: room.code,
-                        ready: !me?.ready,
-                      }),
-                    )
-                  }
-                >
-                  {me?.ready ? "Annuler ma disponibilité" : "Je suis prêt"}
-                </Button>
+                {room.matchId ? (
+                  <>
+                    <Button
+                      variant="primary"
+                      onClick={() =>
+                        navigate({ name: "match", id: room.matchId! })
+                      }
+                    >
+                      {room.matchActive
+                        ? "Reprendre la manche"
+                        : "Voir le résultat"}
+                    </Button>
+                    {me?.host && !room.matchActive && (
+                      <Button
+                        disabled={busy || stale}
+                        onClick={() =>
+                          command(async () => {
+                            await resetLobby(room.code);
+                            return roomStatus();
+                          })
+                        }
+                      >
+                        Nouvelle manche
+                      </Button>
+                    )}
+                  </>
+                ) : (
+                  <>
+                    <Button
+                      variant="primary"
+                      disabled={busy || stale || !me}
+                      onClick={() =>
+                        command(() =>
+                          roomAction({
+                            action: "ready",
+                            code: room.code,
+                            ready: !me?.ready,
+                          }),
+                        )
+                      }
+                    >
+                      {me?.ready ? "Annuler ma disponibilité" : "Je suis prêt"}
+                    </Button>
+                    {me?.host && (
+                      <Button
+                        variant="amber"
+                        disabled={
+                          busy ||
+                          stale ||
+                          room.members.length < 2 ||
+                          readyCount !== room.members.length
+                        }
+                        onClick={() =>
+                          command(async () => {
+                            const match = await startMatch(room.code);
+                            navigate({ name: "match", id: match.id });
+                            return roomStatus();
+                          })
+                        }
+                      >
+                        Lancer la manche
+                      </Button>
+                    )}
+                  </>
+                )}
                 {!confirmLeave ? (
                   <Button
                     variant="ghost"
-                    disabled={busy || stale}
+                    disabled={busy || stale || room.matchActive}
                     onClick={() => setConfirmLeave(true)}
                   >
                     {me?.host ? "Fermer le salon" : "Quitter le salon"}
