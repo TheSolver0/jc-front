@@ -1,3 +1,4 @@
+import { track } from "../account/analytics";
 import { profile } from "../../game/progress/identity";
 import { lazy, Suspense, useMemo } from "react";
 import { Player } from "@jc/cinematic-engine";
@@ -76,6 +77,7 @@ export function IntroScreen({ then }: { then: "mission" | "home" }) {
     [],
   );
   const finish = () => {
+    track("intro_complete");
     updateSettings({ introSeen: true });
     if (then === "mission") {
       const target = camp.next ?? camp.resume;

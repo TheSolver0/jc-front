@@ -14,6 +14,7 @@ import {
 } from "../matches/api";
 import "../matches/matches.css";
 import "./records.css";
+import { sandboxState } from "../shop/ShopScreen";
 export function RecordsScreen() {
   const { progress } = useGame();
   const count = profile(progress).completed;
@@ -24,6 +25,7 @@ export function RecordsScreen() {
     [history, setHistory] = useState<MatchHistory[]>([]);
   const [error, setError] = useState(""),
     [busy, setBusy] = useState(false);
+  const [archive, setArchive] = useState(false);
   async function refresh() {
     setBusy(true);
     setError("");
@@ -31,6 +33,8 @@ export function RecordsScreen() {
       const [s, h] = await Promise.all([competitionStats(), matchHistory()]);
       setStats(s);
       setHistory(h);
+      const store = await sandboxState().catch(() => null);
+      setArchive(!!store?.owned.includes("archive_insignia"));
     } catch (e) {
       setError(e instanceof Error ? e.message : "Liaison indisponible.");
     } finally {
@@ -79,6 +83,14 @@ export function RecordsScreen() {
       symbol: "✦",
       remote: true,
     },
+    {
+      name: "Insigne des archives",
+      text: "Valider une commande sandbox",
+      unlocked: archive,
+      symbol: "✦",
+      remote: true,
+      sandbox: true,
+    },
   ];
   return (
     <div className="screen rooms records">
@@ -99,7 +111,11 @@ export function RecordsScreen() {
                 <div className="records__badge">{m.symbol}</div>
                 <div>
                   <span className="label">
-                    {m.remote ? "Compétition" : "Campagne"}
+                    {"sandbox" in m && m.sandbox
+                      ? "Sandbox"
+                      : m.remote
+                        ? "Compétition"
+                        : "Campagne"}
                   </span>
                   <h2>{m.name}</h2>
                   <p>{m.text}</p>

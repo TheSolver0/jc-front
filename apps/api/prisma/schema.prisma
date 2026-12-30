@@ -30,6 +30,13 @@ model Account {
  friendshipsRight Friendship[] @relation("FriendRight")
  notifications Notification[] @relation("NotificationRecipient")
  sentNotifications Notification[] @relation("NotificationActor")
+ role String @default("PLAYER")
+ suspendedAt DateTime?
+ analyticsOptIn Boolean @default(false)
+ auditEntries AuditEntry[]
+ analyticsEvents AnalyticsEvent[]
+ sandboxOrders SandboxOrder[]
+ entitlements Entitlement[]
 }
 model Session {
  digest String @id
@@ -116,4 +123,40 @@ model Notification {
  createdAt DateTime @default(now())
  @@index([login,createdAt])
  @@index([actorLogin])
+}
+model AuditEntry {
+ id String @id
+ actorLogin String?
+ actor Account? @relation(fields:[actorLogin],references:[login],onDelete:SetNull)
+ targetCode String @db.Uuid
+ action String
+ createdAt DateTime @default(now())
+ @@index([createdAt])
+}
+model AnalyticsEvent {
+ id String @id
+ login String
+ account Account @relation(fields:[login],references:[login],onDelete:Cascade)
+ kind String
+ createdAt DateTime @default(now())
+ @@index([login])
+ @@index([createdAt])
+}
+model SandboxOrder {
+ id String @id
+ login String
+ account Account @relation(fields:[login],references:[login],onDelete:Cascade)
+ sku String
+ amount Int
+ status String @default("pending")
+ createdAt DateTime @default(now())
+ settledAt DateTime?
+ @@index([login])
+}
+model Entitlement {
+ login String
+ account Account @relation(fields:[login],references:[login],onDelete:Cascade)
+ sku String
+ createdAt DateTime @default(now())
+ @@id([login,sku])
 }

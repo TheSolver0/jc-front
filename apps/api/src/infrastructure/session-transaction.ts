@@ -18,8 +18,15 @@ export async function withAccount<T>(
   try {
     return await db.$transaction(
       async (tx) => {
-        const session = await tx.session.findUnique({ where: { digest } });
-        if (!session || session.expires <= new Date())
+        const session = await tx.session.findUnique({
+          where: { digest },
+          include: { account: { select: { suspendedAt: true } } },
+        });
+        if (
+          !session ||
+          session.expires <= new Date() ||
+          session.account.suspendedAt
+        )
           throw new UnauthorizedException();
         return run(tx, session.login);
       },

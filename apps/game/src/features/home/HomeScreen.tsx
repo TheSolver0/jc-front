@@ -1,3 +1,4 @@
+import { track } from "../account/analytics";
 import { gsap } from "gsap";
 import { useLayoutEffect, useRef } from "react";
 import { sfx } from "../../audio/sfx";
@@ -69,6 +70,7 @@ export function HomeScreen() {
 
   const start = () => {
     sfx.unlock();
+    track("solo_start");
     if (!started && !settings.introSeen) {
       navigate({ name: "intro", then: "mission" });
       return;
@@ -124,6 +126,7 @@ export function HomeScreen() {
         icon: "notes",
         route: { name: "social" },
       },
+      { label: "Boutique sandbox", icon: "dossier", route: { name: "shop" } },
     );
 
   return (

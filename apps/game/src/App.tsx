@@ -13,6 +13,7 @@ import { RoomsScreen } from "./features/rooms/RoomsScreen";
 import { MatchScreen } from "./features/matches/MatchScreen";
 import { RecordsScreen } from "./features/records/RecordsScreen";
 import { SocialScreen } from "./features/social/SocialScreen";
+import { ShopScreen } from "./features/shop/ShopScreen";
 import { Button } from "./ui/components";
 import { useVisualViewportHeight } from "./ui/hooks";
 
@@ -45,6 +46,12 @@ function Screens() {
     case "social":
       return import.meta.env.DEV || import.meta.env.VITE_ACCOUNT_API ? (
         <SocialScreen />
+      ) : (
+        <HomeScreen />
+      );
+    case "shop":
+      return import.meta.env.DEV || import.meta.env.VITE_ACCOUNT_API ? (
+        <ShopScreen />
       ) : (
         <HomeScreen />
       );
