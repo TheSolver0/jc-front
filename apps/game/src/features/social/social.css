@@ -1,0 +1,30 @@
+.social-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+  min-width: 0;
+}
+.social-row > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  overflow-wrap: anywhere;
+}
+.social-row > div:first-child {
+  display: grid;
+  gap: 4px;
+  flex: 1 1 170px;
+}
+.social-row small {
+  font-size: 12px;
+  color: var(--ink-3);
+}
+.social-row.unread {
+  border-left: 2px solid var(--cyan);
+  padding-left: 9px;
+}

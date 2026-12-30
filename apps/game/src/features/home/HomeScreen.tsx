@@ -111,11 +111,20 @@ export function HomeScreen() {
     route: { name: "records" },
   });
   if (import.meta.env.DEV || import.meta.env.VITE_ACCOUNT_API)
-    menu.splice(1, 0, {
-      label: "Salons privés",
-      icon: "lock",
-      route: { name: "rooms" },
-    });
+    menu.splice(
+      1,
+      0,
+      {
+        label: "Salons privés",
+        icon: "lock",
+        route: { name: "rooms" },
+      },
+      {
+        label: "Contacts et notifications",
+        icon: "notes",
+        route: { name: "social" },
+      },
+    );
 
   return (
     <div className="home screen" ref={root}>

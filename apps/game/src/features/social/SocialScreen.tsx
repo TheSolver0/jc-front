@@ -1,0 +1,288 @@
+import { useEffect, useRef, useState } from "react";
+import type { SocialView } from "@jc/contracts";
+import { useGame } from "../../app/GameProvider";
+import { navigate } from "../../app/router";
+import { profile } from "../../game/progress/identity";
+import { Button, TopBar } from "../../ui/components";
+import { currentLogin, request, roomAction } from "../account/cloud";
+import "../rooms/rooms.css";
+import "./social.css";
+const labels: Record<string, string> = {
+  friend_request: "vous adresse une demande de contact",
+  friend_accepted: "a accepté votre demande",
+  room_invite: "vous invite dans un salon privé",
+};
+export function SocialScreen() {
+  const { progress } = useGame(),
+    agent = profile(progress);
+  const [data, setData] = useState<SocialView | null>(null);
+  const [code, setCode] = useState(""),
+    [busy, setBusy] = useState(false),
+    [notice, setNotice] = useState(""),
+    [error, setError] = useState("");
+  const version = useRef(0);
+  useEffect(() => {
+    if (!currentLogin() || busy) return;
+    let live = true,
+      timer: ReturnType<typeof setTimeout>;
+    async function poll() {
+      const v = version.current;
+      try {
+        if (!document.hidden) {
+          const value = await request("social/state", "POST", {
+            alias: agent.codename,
+          });
+          if (live && version.current === v) {
+            setData(value);
+            setError("");
+          }
+        }
+      } catch (e) {
+        if (live && version.current === v)
+          setError(e instanceof Error ? e.message : "Connexion interrompue.");
+      } finally {
+        if (live && currentLogin()) timer = setTimeout(poll, 5000);
+      }
+    }
+    void poll();
+    return () => {
+      live = false;
+      clearTimeout(timer);
+    };
+  }, [busy, agent.codename]);
+  async function act(action: string, body?: unknown) {
+    version.current++;
+    setBusy(true);
+    setNotice("");
+    setError("");
+    try {
+      await request("social/" + action, "POST", body);
+      setData(await request("social/state", "POST", { alias: agent.codename }));
+      if (action === "request") {
+        setCode("");
+        setNotice("Demande enregistrée.");
+      }
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Opération impossible.");
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function join(roomCode: string) {
+    version.current++;
+    setBusy(true);
+    setNotice("");
+    try {
+      await roomAction({
+        action: "join",
+        code: roomCode,
+        alias: agent.codename,
+        avatar: agent.avatar,
+      });
+      navigate({ name: "rooms" });
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Invitation indisponible.");
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <div className="screen rooms">
+      <TopBar
+        eyebrow="JC · Réseau d’agents"
+        title="Contacts"
+        onBack={() => navigate({ name: "home" })}
+      />
+      <main className="screen__content rooms__content screen-enter">
+        {!currentLogin() ? (
+          <section className="rooms__panel">
+            <h1>Connectez votre compte</h1>
+            <p>Les contacts et invitations sont associés au compte.</p>
+            <Button onClick={() => navigate({ name: "settings" })}>
+              Accéder au compte
+            </Button>
+          </section>
+        ) : !data ? (
+          <section className="rooms__panel">
+            <p>{error || "Connexion au réseau…"}</p>
+          </section>
+        ) : (
+          <>
+            <div className="rooms__launch">
+              <section className="rooms__panel">
+                <h1>Votre code de contact</h1>
+                <p>
+                  Partagez ce code avec les personnes que vous souhaitez
+                  ajouter.
+                </p>
+                <input
+                  className="field mono"
+                  aria-label="Mon code de contact"
+                  readOnly
+                  value={data.code}
+                  onFocus={(e) => e.target.select()}
+                />
+                <Button
+                  onClick={async () => {
+                    try {
+                      await navigator.clipboard.writeText(data.code);
+                      setNotice("Code copié.");
+                    } catch {
+                      setNotice("Sélectionnez votre code pour le copier.");
+                    }
+                  }}
+                >
+                  Copier le code
+                </Button>
+              </section>
+              <form
+                className="rooms__panel"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  void act("request", { code: code.trim().toLowerCase() });
+                }}
+              >
+                <h2>Ajouter un contact</h2>
+                <label htmlFor="friend-code">Code d’un agent</label>
+                <input
+                  className="field mono"
+                  id="friend-code"
+                  value={code}
+                  maxLength={36}
+                  required
+                  onChange={(e) => setCode(e.target.value)}
+                />
+                <Button
+                  variant="primary"
+                  disabled={busy || !!error || code.trim().length !== 36}
+                  type="submit"
+                >
+                  Envoyer la demande
+                </Button>
+              </form>
+            </div>
+            <section className="rooms__panel">
+              <h2>
+                Mes contacts ·{" "}
+                {data.contacts.filter((c) => c.status === "friend").length}
+              </h2>
+              {data.contacts.length ? (
+                data.contacts.map((c) => (
+                  <article className="social-row" key={c.id}>
+                    <div>
+                      <strong>{c.alias}</strong>
+                      <span className="label">
+                        {c.status === "incoming"
+                          ? "Demande reçue"
+                          : c.status === "outgoing"
+                            ? "En attente"
+                            : c.online
+                              ? "Sur le réseau"
+                              : "Indisponible"}
+                      </span>
+                    </div>
+                    <div>
+                      {c.status === "incoming" ? (
+                        <>
+                          <Button
+                            disabled={busy}
+                            onClick={() =>
+                              act("decide", { id: c.id, accept: true })
+                            }
+                          >
+                            Accepter
+                          </Button>
+                          <Button
+                            disabled={busy}
+                            onClick={() =>
+                              act("decide", { id: c.id, accept: false })
+                            }
+                          >
+                            Refuser
+                          </Button>
+                        </>
+                      ) : (
+                        <>
+                          {c.status === "friend" && data.roomCode && (
+                            <Button
+                              disabled={busy}
+                              onClick={() =>
+                                act("invite", {
+                                  id: c.id,
+                                  roomCode: data.roomCode,
+                                })
+                              }
+                            >
+                              Inviter au salon
+                            </Button>
+                          )}
+                          <Button
+                            variant="ghost"
+                            disabled={busy}
+                            onClick={() => act("remove", { id: c.id })}
+                          >
+                            {c.status === "friend" ? "Retirer" : "Annuler"}
+                          </Button>
+                        </>
+                      )}
+                    </div>
+                  </article>
+                ))
+              ) : (
+                <p>Aucun contact enregistré.</p>
+              )}
+            </section>
+            <section className="rooms__panel">
+              <header className="social-row">
+                <h2>
+                  Notifications ·{" "}
+                  {data.notifications.filter((n) => !n.read).length} non lues
+                </h2>
+                <Button
+                  variant="ghost"
+                  disabled={busy || data.notifications.every((n) => n.read)}
+                  onClick={() => act("read")}
+                >
+                  Tout marquer lu
+                </Button>
+              </header>
+              {data.notifications.length ? (
+                data.notifications.map((n) => (
+                  <article
+                    className={"social-row" + (!n.read ? " unread" : "")}
+                    key={n.id}
+                  >
+                    <div>
+                      <span>
+                        <strong>{n.actor}</strong>{" "}
+                        {labels[n.kind] ?? "a envoyé une notification"}.
+                      </span>
+                      <small>{new Date(n.at).toLocaleString("fr-FR")}</small>
+                    </div>
+                    {n.roomCode && n.kind === "room_invite" && (
+                      <Button disabled={busy} onClick={() => join(n.roomCode!)}>
+                        Rejoindre le salon
+                      </Button>
+                    )}
+                  </article>
+                ))
+              ) : (
+                <p>Aucune notification reçue.</p>
+              )}
+            </section>
+          </>
+        )}
+        {notice && (
+          <p role="status" className="rooms__notice">
+            {notice}
+          </p>
+        )}
+        {error && (
+          <p role="alert" className="rooms__notice">
+            {error}
+          </p>
+        )}
+      </main>
+    </div>
+  );
+}
