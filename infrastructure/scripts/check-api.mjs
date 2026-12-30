@@ -22,9 +22,14 @@ try {
     await sleep(500);
   }
   await import("../../tests/api.mjs");
-  const script = process.argv.includes("--rooms")
-    ? "check-rooms.cjs"
-    : "check-recovery.cjs";
+  const checks = {
+    "--rooms": "check-rooms.cjs",
+    "--matches": "check-matches.cjs",
+    "--social": "check-social.cjs",
+    "--product": "check-product.cjs",
+  };
+  const flag = Object.keys(checks).find((name) => process.argv.includes(name));
+  const script = flag ? checks[flag] : "check-recovery.cjs";
   const verification = spawn(process.execPath, ["apps/api/scripts/" + script], {
     stdio: "inherit",
   });
