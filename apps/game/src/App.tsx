@@ -10,6 +10,8 @@ import { TerminalScreen } from "./features/terminal/TerminalScreen";
 import { TrainingScreen } from "./features/training/TrainingScreen";
 import { TutorialScreen } from "./features/tutorial/TutorialScreen";
 import { RoomsScreen } from "./features/rooms/RoomsScreen";
+import { MatchScreen } from "./features/matches/MatchScreen";
+import { RecordsScreen } from "./features/records/RecordsScreen";
 import { Button } from "./ui/components";
 import { useVisualViewportHeight } from "./ui/hooks";
 
@@ -31,6 +33,14 @@ function Screens() {
       ) : (
         <HomeScreen />
       );
+    case "match":
+      return import.meta.env.DEV || import.meta.env.VITE_ACCOUNT_API ? (
+        <MatchScreen key={route.id} id={route.id} />
+      ) : (
+        <HomeScreen />
+      );
+    case "records":
+      return <RecordsScreen />;
     case "mission":
       return <TerminalScreen key={route.id} missionId={route.id} />;
     case "training":

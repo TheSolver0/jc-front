@@ -1,0 +1,8 @@
+# Course au chiffre
+Depuis un salon privé de deux à quatre agents, chacun se déclare prêt. L'hôte lance une manche. Les joueurs reçoivent les mêmes cinq phrases originales chiffrées par César après un compte à rebours serveur de quatre secondes. Ils disposent de deux minutes et de trois essais par transmission. Chaque réponse correcte vaut 100 points. Les égalités sont partagées. Les questions et leurs clés sont révélées seulement après l'heure de départ. L'API ne renvoie jamais les textes en clair.
+
+Le serveur valide les participants, le délai et l'unicité des tentatives dans une transaction. Un identifiant de requête évite d'attribuer deux fois des points après répétition. Une manche se termine quand les tentatives sont épuisées pour tous ou à l'échéance. Le classement général utilise les points de manches terminées et nécessite une publication volontaire de l'indicatif. La rubrique Palmarès rassemble les résultats, l'historique (20 dernières manches) et les décorations locales/d'écran. La progression solo ne reçoit aucun résultat issu des compétitions.
+
+Une déconnexion momentanée permet de reprendre le salon et la manche après authentification. Les scores sont rafraîchis toutes les 1,5 s. Les salons utilisent toujours des appels HTTP périodiques. Le chiffre de César étant automatisable, les scores sont des résultats ludiques et ne démontrent pas une absence de triche.
+
+La migration 202612300003_competitive_matches ajoute les modèles Match, MatchPlayer et MatchAttempt et la référence nullable depuis Room. Les comptes supprimés perdent leurs données compétitives. Le script check-matches.cjs teste l'API sur la base Compose et matches.local.cjs simule deux joueurs dans Chromium.

@@ -15,7 +15,7 @@ let session: Session | null = null;
 export function currentLogin() {
   return session?.login;
 }
-async function request(path: string, method: string, body?: unknown) {
+export async function request(path: string, method: string, body?: unknown) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 12000);
   try {
@@ -44,7 +44,9 @@ async function request(path: string, method: string, body?: unknown) {
     }
     if (res.status === 409)
       throw Error(
-        path.startsWith("rooms/")
+        path.startsWith("matches/")
+          ? "La partie a changé ou cette action n’est plus disponible. Actualisez."
+          : path.startsWith("rooms/")
           ? "Le salon est complet ou a changé. Actualisez avant de réessayer."
           : path === "register"
             ? "Cet identifiant est indisponible."

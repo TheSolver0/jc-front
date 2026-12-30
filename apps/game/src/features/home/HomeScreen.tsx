@@ -105,6 +105,11 @@ export function HomeScreen() {
     },
     { label: "Paramètres", icon: "settings", route: { name: "settings" } },
   ];
+  menu.splice(1, 0, {
+    label: "Palmarès",
+    icon: "check",
+    route: { name: "records" },
+  });
   if (import.meta.env.DEV || import.meta.env.VITE_ACCOUNT_API)
     menu.splice(1, 0, {
       label: "Salons privés",

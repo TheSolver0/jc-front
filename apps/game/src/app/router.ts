@@ -9,6 +9,8 @@ export type Route =
   | { name: "intro"; then: "mission" | "home" }
   | { name: "hq" }
   | { name: "rooms" }
+  | { name: "match"; id: string }
+  | { name: "records" }
   | { name: "mission"; id: string }
   | { name: "training" }
   /** Initiation au protocole César. `offer` : affiche d'abord la proposition. */
@@ -39,6 +41,12 @@ export function parseHash(hash: string): Route {
       return { name: "hq" };
     case "salons":
       return { name: "rooms" };
+    case "partie":
+      return parts[1]
+        ? { name: "match", id: decode(parts[1]) }
+        : { name: "rooms" };
+    case "palmares":
+      return { name: "records" };
     case "mission":
       return parts[1]
         ? { name: "mission", id: decode(parts[1]) }
@@ -70,6 +78,10 @@ export function href(r: Route): string {
       return "#/qg";
     case "rooms":
       return "#/salons";
+    case "match":
+      return "#/partie/" + encodeURIComponent(r.id);
+    case "records":
+      return "#/palmares";
     case "mission":
       return `#/mission/${encodeURIComponent(r.id)}`;
     case "training":

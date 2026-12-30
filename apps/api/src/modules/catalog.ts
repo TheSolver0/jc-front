@@ -69,8 +69,14 @@ export class CatalogController {
 }
 import { Accounts, AccountController } from "./accounts";
 import { Rooms, RoomController } from "./rooms";
+import { MatchService, MatchController } from "./matches";
 @Module({
-  controllers: [CatalogController, AccountController, RoomController],
-  providers: [Database, Accounts, Rooms],
+  controllers: [
+    CatalogController,
+    AccountController,
+    RoomController,
+    MatchController,
+  ],
+  providers: [Database, Accounts, Rooms, MatchService],
 })
 export class CatalogModule {}

@@ -7,18 +7,22 @@ import {
   Injectable,
   NotFoundException,
   Post,
-  UnauthorizedException,
 } from "@nestjs/common";
 import { ApiBearerAuth, ApiProperty } from "@nestjs/swagger";
 import { IsBoolean, Matches } from "class-validator";
-import { createHash, randomBytes, randomUUID } from "node:crypto";
+import { randomBytes, randomUUID } from "node:crypto";
 import { Prisma } from "@prisma/client";
 import { Database } from "../infrastructure/database";
 import type { RoomView } from "@jc/contracts";
+import { withAccount } from "../infrastructure/session-transaction";
+import { isFinished } from "./competition";
 
 const capacity = 4;
 const presenceWindow = 12_000;
-const include = { members: { orderBy: { joinedAt: "asc" as const } } };
+const include = {
+  members: { orderBy: { joinedAt: "asc" as const } },
+  match: { select: { endsAt: true, finishedAt: true } },
+};
 class IdentityDto {
   @ApiProperty()
   @Matches(/^[^\p{Cc}\p{Cf}]{1,20}$/u)
@@ -46,6 +50,8 @@ function view(room: Room, login: string): RoomView {
   const now = Date.now();
   return {
     code: room.code,
+    matchId: room.matchId,
+    matchActive: !!room.match && !isFinished(room.match),
     capacity,
     selfId: me.id,
     members: room.members.map((m) => {
@@ -71,31 +77,7 @@ export class Rooms {
     isolationLevel: Prisma.TransactionIsolationLevel = Prisma
       .TransactionIsolationLevel.Serializable,
   ) {
-    if (!/^Bearer [a-f0-9]{64}$/.test(authorization ?? ""))
-      throw new UnauthorizedException();
-    const digest = createHash("sha256")
-      .update(authorization.slice(7))
-      .digest("hex");
-    try {
-      return await this.db.$transaction(
-        async (tx) => {
-          const session = await tx.session.findUnique({ where: { digest } });
-          if (!session || session.expires <= new Date())
-            throw new UnauthorizedException();
-          return run(tx, session.login);
-        },
-        { isolationLevel },
-      );
-    } catch (error) {
-      if (
-        error instanceof Prisma.PrismaClientKnownRequestError &&
-        ["P2002", "P2034", "P2025"].includes(error.code)
-      )
-        throw new ConflictException(
-          "Le salon a changé. Actualisez puis réessayez.",
-        );
-      throw error;
-    }
+    return withAccount(this.db, authorization, run, isolationLevel);
   }
   private async membership(tx: Tx, login: string) {
     return tx.roomMember.findUnique({
@@ -146,6 +128,8 @@ export class Rooms {
       }
       const room = await tx.room.findUnique({ where: { code }, include });
       if (!room) throw new NotFoundException("Invitation inconnue");
+      if (room.matchId)
+        throw new ConflictException("Ce salon est en partie ou en débriefing.");
       if (room.members.length >= capacity)
         throw new ConflictException("Salon complet");
       await tx.roomMember.create({
@@ -162,6 +146,8 @@ export class Rooms {
       const member = await this.membership(tx, login);
       if (!member || member.roomCode !== code)
         throw new NotFoundException("Salon introuvable");
+      if (member.room.matchId)
+        throw new ConflictException("Partie ou débriefing en cours.");
       const updated = await tx.roomMember.update({
         where: { login },
         data: { ready, seenAt: new Date() },
@@ -176,6 +162,8 @@ export class Rooms {
       if (!member) return { ok: true };
       if (member.roomCode !== code)
         throw new ConflictException("Le salon a changé");
+      if (member.room.match && !isFinished(member.room.match))
+        throw new ConflictException("Partie en cours.");
       if (member.room.ownerLogin === login)
         await tx.room.delete({ where: { code: member.roomCode } });
       else await tx.roomMember.delete({ where: { login } });

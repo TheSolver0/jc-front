@@ -1,0 +1,98 @@
+@import "../rooms/rooms.css";
+.match__header {
+  grid-template-columns: 1fr auto;
+  align-items: center;
+}
+.match__timer {
+  font-size: clamp(36px, 8vw, 70px);
+  color: var(--cyan);
+  font-variant-numeric: tabular-nums;
+}
+.match__grid {
+  display: grid;
+  grid-template-columns: minmax(230px, 0.7fr) minmax(0, 1.3fr);
+  gap: 16px;
+  align-items: start;
+}
+.match__player {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  border-bottom: 1px solid var(--line);
+  padding: 8px 0;
+}
+.match__player .jc-emblem {
+  width: 44px;
+  height: 44px;
+}
+.match__player strong {
+  overflow-wrap: anywhere;
+  font-size: 16px;
+}
+.match__player small {
+  display: block;
+  color: var(--ink-3);
+  font-size: 12px;
+  margin-top: 3px;
+}
+.match__player > strong {
+  font-size: 22px;
+  color: var(--cyan);
+}
+.match__questions {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 5px;
+}
+.match__questions button {
+  border: 1px solid var(--line-strong);
+  padding: 10px 0;
+  font-family: var(--font-mono);
+  cursor: pointer;
+}
+.match__questions button[aria-pressed="true"] {
+  background: var(--cyan);
+  color: var(--night-950);
+}
+.match__questions button.solved {
+  border-color: var(--cyan);
+}
+.match__questions button.exhausted {
+  border-color: var(--amber);
+  color: var(--amber);
+}
+.match__cipher {
+  padding: clamp(14px, 3vw, 25px);
+  background: var(--night-950);
+  border-left: 3px solid var(--amber);
+  font-size: clamp(19px, 3vw, 29px) !important;
+  letter-spacing: 0.08em;
+  color: var(--ink) !important;
+  overflow-wrap: anywhere;
+}
+.match__terminal form {
+  display: grid;
+  gap: 10px;
+}
+.match__terminal input {
+  letter-spacing: normal !important;
+}
+.match__terminal small,
+.match__terminal [role="status"] {
+  color: var(--ink-2);
+}
+@media (max-width: 660px) {
+  .match__grid {
+    grid-template-columns: 1fr;
+  }
+  .match__header {
+    grid-template-columns: 1fr;
+  }
+  .match__terminal {
+    grid-row: 1;
+  }
+  .match__timer {
+    font-size: 40px;
+  }
+}
