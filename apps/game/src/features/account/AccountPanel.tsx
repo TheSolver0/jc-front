@@ -9,6 +9,7 @@ import {
   sync,
   type Remote,
 } from "./cloud";
+import { RecoveryForm } from "./RecoveryForm";
 import "./account.css";
 export function AccountPanel() {
   const { progress, restoreProgress } = useGame();
@@ -112,7 +113,7 @@ export function AccountPanel() {
             {creating && (
               <p>
                 Identifiant distinct de l’indicatif. Conservez votre mot de
-                passe, la récupération n’est pas encore disponible.
+                passe et générez un code de secours après votre inscription.
               </p>
             )}
             <div>
@@ -194,6 +195,15 @@ export function AccountPanel() {
           </>
         )}
       </fieldset>
+      <RecoveryForm
+        key={login ?? "guest"}
+        connected={!!login}
+        onDone={(text) => {
+          setLogin(currentLogin());
+          if (!currentLogin()) show(null);
+          report(text);
+        }}
+      />
       <p role="status">{busy ? "Connexion en cours…" : message}</p>
     </section>
   );
