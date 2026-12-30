@@ -4,16 +4,17 @@ import { NestFactory } from "@nestjs/core";
 import { SwaggerModule, DocumentBuilder } from "@nestjs/swagger";
 import { CatalogModule } from "./modules/catalog";
 import { config } from "./config";
+import { Database } from "./infrastructure/database";
+import { attachRealtime } from "./infrastructure/realtime";
 async function start() {
   const { origin, port } = config();
   const app = await NestFactory.create(CatalogModule);
   app.setGlobalPrefix("api/v1");
-  app.enableCors({
-    origin: [
-      origin,
-      new URL(process.env.GAME_ORIGIN ?? "http://localhost:5173").origin,
-    ],
-  });
+  const origins = [
+    origin,
+    new URL(process.env.GAME_ORIGIN ?? "http://localhost:5173").origin,
+  ];
+  app.enableCors({ origin: origins });
   app.enableShutdownHooks();
   app.useGlobalPipes(
     new ValidationPipe({
@@ -31,6 +32,7 @@ async function start() {
       .build(),
   );
   SwaggerModule.setup("api/docs", app, doc);
+  attachRealtime(app.getHttpServer(), app.get(Database), origins);
   await app.listen(port);
   Logger.log("API v1 sur " + port);
 }

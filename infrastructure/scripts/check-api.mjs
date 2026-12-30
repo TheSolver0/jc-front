@@ -27,6 +27,7 @@ try {
     "--matches": "check-matches.cjs",
     "--social": "check-social.cjs",
     "--product": "check-product.cjs",
+    "--realtime": "check-realtime.cjs",
   };
   const flag = Object.keys(checks).find((name) => process.argv.includes(name));
   const script = flag ? checks[flag] : "check-recovery.cjs";

@@ -139,7 +139,7 @@ export class SocialService {
     );
   }
   async request(auth: string, code: string) {
-    return withAccount(this.db, auth, async (tx, login) => {
+    return withAccount(this.db, auth, async (tx, login, notify) => {
       const target = await tx.account.findUnique({
         where: { publicCode: code },
         select: { login: true },
@@ -166,11 +166,12 @@ export class SocialService {
         },
       });
       await alert(tx, target.login, login, "friend_request");
+      notify([target.login, login], "social");
       return { ok: true };
     });
   }
   async decide(auth: string, id: string, accept: boolean) {
-    return withAccount(this.db, auth, async (tx, login) => {
+    return withAccount(this.db, auth, async (tx, login, notify) => {
       const friend = await tx.friendship.findFirst({
         where: { id, ...belongs(login) },
       });
@@ -180,17 +181,22 @@ export class SocialService {
         await tx.friendship.update({ where: { id }, data: { accepted: true } });
         await alert(tx, friend.requesterLogin, login, "friend_accepted");
       } else await tx.friendship.delete({ where: { id } });
+      notify([friend.leftLogin, friend.rightLogin], "social");
       return { ok: true };
     });
   }
   async remove(auth: string, id: string) {
-    return withAccount(this.db, auth, async (tx, login) => {
+    return withAccount(this.db, auth, async (tx, login, notify) => {
+      const friend = await tx.friendship.findFirst({
+        where: { id, ...belongs(login) },
+      });
       await tx.friendship.deleteMany({ where: { id, ...belongs(login) } });
+      if (friend) notify([friend.leftLogin, friend.rightLogin], "social");
       return { ok: true };
     });
   }
   async invite(auth: string, id: string, roomCode: string) {
-    return withAccount(this.db, auth, async (tx, login) => {
+    return withAccount(this.db, auth, async (tx, login, notify) => {
       const friend = await tx.friendship.findFirst({
         where: { id, accepted: true, ...belongs(login) },
       });
@@ -215,12 +221,16 @@ export class SocialService {
           roomCode,
         },
       });
-      if (!exists) await alert(tx, recipient, login, "room_invite", roomCode);
+      if (!exists) {
+        await alert(tx, recipient, login, "room_invite", roomCode);
+        notify([recipient], "social");
+      }
       return { ok: true };
     });
   }
   async markRead(auth: string) {
-    return withAccount(this.db, auth, async (tx, login) => {
+    return withAccount(this.db, auth, async (tx, login, notify) => {
+      notify([login], "social");
       await tx.notification.updateMany({
         where: { login, readAt: null },
         data: { readAt: new Date() },

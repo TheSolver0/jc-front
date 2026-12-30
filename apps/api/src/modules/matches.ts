@@ -109,7 +109,7 @@ export class MatchService {
     return match;
   }
   async start(auth: string, code: string) {
-    return withAccount(this.db, auth, async (tx, login) => {
+    return withAccount(this.db, auth, async (tx, login, notify) => {
       const room = await tx.room.findUnique({
         where: { code },
         include: { members: true, match: true },
@@ -166,6 +166,10 @@ export class MatchService {
           where: { login: m.login },
           data: { displayName: m.alias },
         });
+      notify(
+        match.players.map((p) => p.login),
+        "rooms",
+      );
       return view(match, login, now);
     });
   }
@@ -208,7 +212,7 @@ export class MatchService {
     );
   }
   async answer(auth: string, body: Answer) {
-    return withAccount(this.db, auth, async (tx, login) => {
+    return withAccount(this.db, auth, async (tx, login, notify) => {
       const match = await this.match(tx, body.id, login),
         now = new Date();
       const me = match.players.find((p) => p.login === login)!;
@@ -252,11 +256,15 @@ export class MatchService {
           data: { finishedAt: now },
           include,
         });
+      notify(
+        updated.players.map((p) => p.login),
+        "matches",
+      );
       return { correct, match: view(updated, login, now) };
     });
   }
   async lobby(auth: string, code: string) {
-    return withAccount(this.db, auth, async (tx, login) => {
+    return withAccount(this.db, auth, async (tx, login, notify) => {
       const room = await tx.room.findUnique({
         where: { code },
         include: { match: true },
@@ -264,6 +272,14 @@ export class MatchService {
       if (!room || room.ownerLogin !== login) throw new ForbiddenException();
       if (room.match && !isFinished(room.match))
         throw new ConflictException("Partie en cours");
+      const members = await tx.roomMember.findMany({
+        where: { roomCode: code },
+        select: { login: true },
+      });
+      notify(
+        members.map((m) => m.login),
+        "rooms",
+      );
       await tx.room.update({ where: { code }, data: { matchId: null } });
       await tx.roomMember.updateMany({
         where: { roomCode: code },

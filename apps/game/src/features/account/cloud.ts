@@ -19,6 +19,38 @@ export function currentSessionGeneration() {
 export function currentLogin() {
   return session?.login;
 }
+export function subscribeRealtime(
+  topic: "rooms" | "matches" | "social",
+  onChange: () => void,
+) {
+  const token = session?.token;
+  if (!token) return () => {};
+  let active = true,
+    disconnect: undefined | (() => void);
+  void import("socket.io-client")
+    .then(({ io }) => {
+      if (!active || session?.token !== token) return;
+      const origin = new URL(base, location.origin).origin;
+      const socket = io(origin, {
+        path: "/api/socket.io",
+        transports: ["websocket"],
+        auth: { token },
+        reconnectionDelayMax: 5000,
+      });
+      socket.on("change", (value: unknown) => {
+        if (active && value === topic) onChange();
+      });
+      socket.on("connect", () => {
+        if (active) onChange();
+      });
+      disconnect = () => socket.disconnect();
+    })
+    .catch(() => {});
+  return () => {
+    active = false;
+    disconnect?.();
+  };
+}
 export async function request(path: string, method: string, body?: unknown) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 12000);

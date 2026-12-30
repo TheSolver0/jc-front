@@ -5,7 +5,7 @@ import { navigate } from "../../app/router";
 import { isAvatar } from "../../game/progress/identity";
 import { Button, TopBar } from "../../ui/components";
 import { Emblem } from "../agent/Emblem";
-import { currentLogin } from "../account/cloud";
+import { currentLogin, subscribeRealtime } from "../account/cloud";
 import { answerMatch, readMatch } from "./api";
 import { sfx } from "../../audio/sfx";
 import "./matches.css";
@@ -34,7 +34,11 @@ export function MatchScreen({ id }: { id: string }) {
     if (pending) return;
     let active = true,
       timer: ReturnType<typeof setTimeout>;
+    let running = false;
     async function poll() {
+      if (running || !active) return;
+      running = true;
+      clearTimeout(timer);
       const received = version.current;
       try {
         const value = await readMatch(id);
@@ -48,11 +52,14 @@ export function MatchScreen({ id }: { id: string }) {
             e instanceof Error ? e.message : t("Connexion interrompue."),
           );
       } finally {
+        running = false;
         if (active && currentLogin()) timer = setTimeout(poll, 1500);
       }
     }
+    const unsubscribe = subscribeRealtime("matches", () => void poll());
     void poll();
     return () => {
+      unsubscribe();
       active = false;
       clearTimeout(timer);
     };
