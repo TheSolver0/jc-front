@@ -14,7 +14,10 @@ import { randomBytes, randomUUID } from "node:crypto";
 import { Prisma } from "@prisma/client";
 import { Database } from "../infrastructure/database";
 import type { RoomView } from "@jc/contracts";
-import { withAccount } from "../infrastructure/session-transaction";
+import {
+  withAccount,
+  type Notify,
+} from "../infrastructure/session-transaction";
 import { isFinished } from "./competition";
 
 const capacity = 4;
@@ -73,7 +76,7 @@ export class Rooms {
   constructor(private db: Database) {}
   private async operation<T>(
     authorization: string,
-    run: (tx: Tx, login: string) => Promise<T>,
+    run: (tx: Tx, login: string, notify: Notify) => Promise<T>,
     isolationLevel: Prisma.TransactionIsolationLevel = Prisma
       .TransactionIsolationLevel.Serializable,
   ) {
@@ -88,24 +91,29 @@ export class Rooms {
   async status(auth: string) {
     return this.operation(
       auth,
-      async (tx, login) => {
+      async (tx, login, notify) => {
         const member = await this.membership(tx, login);
         if (!member) return null;
         const now = new Date();
         const online =
           now.getTime() - member.seenAt.getTime() <= presenceWindow;
         const updated = await tx.roomMember.update({
-          where: { login, id: member.id },
+          where: { login, id: member.id, seenAt: member.seenAt },
           data: { seenAt: now, ...(!online ? { ready: false } : {}) },
           include: { room: { include } },
         });
+        if (!online)
+          notify(
+            updated.room.members.map((m) => m.login),
+            "rooms",
+          );
         return view(updated.room, login);
       },
       Prisma.TransactionIsolationLevel.ReadCommitted,
     );
   }
   async create(auth: string, identity: IdentityDto) {
-    return this.operation(auth, async (tx, login) => {
+    return this.operation(auth, async (tx, login, notify) => {
       if (await this.membership(tx, login))
         throw new ConflictException("Vous êtes déjà dans un salon.");
       const room = await tx.room.create({
@@ -116,11 +124,12 @@ export class Rooms {
         },
         include,
       });
+      notify([login], "rooms");
       return view(room, login);
     });
   }
   async join(auth: string, { code, ...identity }: JoinDto) {
-    return this.operation(auth, async (tx, login) => {
+    return this.operation(auth, async (tx, login, notify) => {
       const member = await this.membership(tx, login);
       if (member) {
         if (member.roomCode === code) return view(member.room, login);
@@ -135,14 +144,19 @@ export class Rooms {
       await tx.roomMember.create({
         data: { id: randomUUID(), login, roomCode: code, ...identity },
       });
-      return view(
-        await tx.room.findUniqueOrThrow({ where: { code }, include }),
-        login,
+      const updated = await tx.room.findUniqueOrThrow({
+        where: { code },
+        include,
+      });
+      notify(
+        updated.members.map((m) => m.login),
+        "rooms",
       );
+      return view(updated, login);
     });
   }
   async ready(auth: string, code: string, ready: boolean) {
-    return this.operation(auth, async (tx, login) => {
+    return this.operation(auth, async (tx, login, notify) => {
       const member = await this.membership(tx, login);
       if (!member || member.roomCode !== code)
         throw new NotFoundException("Salon introuvable");
@@ -153,17 +167,25 @@ export class Rooms {
         data: { ready, seenAt: new Date() },
         include: { room: { include } },
       });
+      notify(
+        updated.room.members.map((m) => m.login),
+        "rooms",
+      );
       return view(updated.room, login);
     });
   }
   async leave(auth: string, code: string) {
-    return this.operation(auth, async (tx, login) => {
+    return this.operation(auth, async (tx, login, notify) => {
       const member = await this.membership(tx, login);
       if (!member) return { ok: true };
       if (member.roomCode !== code)
         throw new ConflictException("Le salon a changé");
       if (member.room.match && !isFinished(member.room.match))
         throw new ConflictException("Partie en cours.");
+      notify(
+        member.room.members.map((m) => m.login),
+        "rooms",
+      );
       if (member.room.ownerLogin === login)
         await tx.room.delete({ where: { code: member.roomCode } });
       else await tx.roomMember.delete({ where: { login } });

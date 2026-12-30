@@ -6,7 +6,12 @@ import { useGame } from "../../app/GameProvider";
 import { isAvatar, profile } from "../../game/progress/identity";
 import { Button, TopBar } from "../../ui/components";
 import { Emblem } from "../agent/Emblem";
-import { currentLogin, roomAction, roomStatus } from "../account/cloud";
+import {
+  currentLogin,
+  roomAction,
+  roomStatus,
+  subscribeRealtime,
+} from "../account/cloud";
 import "./rooms.css";
 import { currentMatch, startMatch, resetLobby } from "../matches/api";
 
@@ -33,7 +38,11 @@ export function RoomsScreen() {
     if (!connected || busy) return;
     let active = true;
     let timer: ReturnType<typeof setTimeout>;
+    let running = false;
     async function poll() {
+      if (running || !active) return;
+      running = true;
+      clearTimeout(timer);
       const requested = version.current;
       try {
         if (document.hidden) return;
@@ -69,14 +78,17 @@ export function RoomsScreen() {
           );
         }
       } finally {
+        running = false;
         if (active) {
           if (requested === version.current) setPending(false);
           timer = setTimeout(poll, 3000);
         }
       }
     }
+    const unsubscribe = subscribeRealtime("rooms", () => void poll());
     void poll();
     return () => {
+      unsubscribe();
       active = false;
       clearTimeout(timer);
     };

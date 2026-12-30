@@ -5,7 +5,12 @@ import { useGame } from "../../app/GameProvider";
 import { navigate } from "../../app/router";
 import { profile } from "../../game/progress/identity";
 import { Button, TopBar } from "../../ui/components";
-import { currentLogin, request, roomAction } from "../account/cloud";
+import {
+  currentLogin,
+  request,
+  roomAction,
+  subscribeRealtime,
+} from "../account/cloud";
 import "../rooms/rooms.css";
 import "./social.css";
 const labels: Record<string, string> = {
@@ -27,7 +32,11 @@ export function SocialScreen() {
     if (!currentLogin() || busy) return;
     let live = true,
       timer: ReturnType<typeof setTimeout>;
+    let running = false;
     async function poll() {
+      if (running || !live) return;
+      running = true;
+      clearTimeout(timer);
       const v = version.current;
       try {
         if (!document.hidden) {
@@ -45,11 +54,14 @@ export function SocialScreen() {
             e instanceof Error ? e.message : t("Connexion interrompue."),
           );
       } finally {
+        running = false;
         if (live && currentLogin()) timer = setTimeout(poll, 5000);
       }
     }
+    const unsubscribe = subscribeRealtime("social", () => void poll());
     void poll();
     return () => {
+      unsubscribe();
       live = false;
       clearTimeout(timer);
     };
