@@ -105,6 +105,12 @@ export function HomeScreen() {
     },
     { label: "Paramètres", icon: "settings", route: { name: "settings" } },
   ];
+  if (import.meta.env.DEV || import.meta.env.VITE_ACCOUNT_API)
+    menu.splice(1, 0, {
+      label: "Salons privés",
+      icon: "lock",
+      route: { name: "rooms" },
+    });
 
   return (
     <div className="home screen" ref={root}>

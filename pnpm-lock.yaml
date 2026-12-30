@@ -139,6 +139,9 @@ importers:
       '@jc/cinematic-engine':
         specifier: workspace:*
         version: link:../../packages/cinematic-engine
+      '@jc/contracts':
+        specifier: workspace:*
+        version: link:../../packages/contracts
       '@jc/design-tokens':
         specifier: workspace:*
         version: link:../../packages/design-tokens

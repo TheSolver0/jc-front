@@ -9,6 +9,7 @@ import { SettingsScreen } from "./features/settings/SettingsScreen";
 import { TerminalScreen } from "./features/terminal/TerminalScreen";
 import { TrainingScreen } from "./features/training/TrainingScreen";
 import { TutorialScreen } from "./features/tutorial/TutorialScreen";
+import { RoomsScreen } from "./features/rooms/RoomsScreen";
 import { Button } from "./ui/components";
 import { useVisualViewportHeight } from "./ui/hooks";
 
@@ -24,6 +25,12 @@ function Screens() {
       return <IntroScreen then={route.then} />;
     case "hq":
       return <HQScreen />;
+    case "rooms":
+      return import.meta.env.DEV || import.meta.env.VITE_ACCOUNT_API ? (
+        <RoomsScreen />
+      ) : (
+        <HomeScreen />
+      );
     case "mission":
       return <TerminalScreen key={route.id} missionId={route.id} />;
     case "training":
