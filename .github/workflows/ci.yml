@@ -27,5 +27,8 @@ jobs:
       - run: node infrastructure/scripts/check-api.mjs --product
         env:
           JC_TEST_PORT: 3104
+      - run: node infrastructure/scripts/check-api.mjs --realtime
+        env:
+          JC_TEST_PORT: 3105
       - run: pnpm exec playwright install --with-deps chromium
       - run: pnpm test:e2e

@@ -41,3 +41,44 @@ test("change campaign and language while preserving the original progression", a
     page.getByText("Première transmission", { exact: true }).first(),
   ).toBeVisible();
 });
+
+test("complete all four Night Signal missions without altering Operation Caesar", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/#/qg");
+  await page
+    .getByLabel("Campagne", { exact: true })
+    .selectOption("signal-de-nuit");
+  await page.getByRole("button", { name: "Commencer", exact: true }).click();
+  const answers = [
+    "LE POSTE DU PORT NE REPOND PLUS",
+    "UNE LUMIERE INDIQUE LE PASSAGE",
+    "LE RELAIS EMET SOUS LE NOM DE VEILLE",
+    "LA STATION EST SECURISEE ATTENDEZ NOS ORDRES",
+  ];
+  for (const [index, answer] of answers.entries()) {
+    if (index === 2) {
+      await page.getByLabel("Décalage déduit").fill("7");
+      await page.getByRole("button", { name: "Vérifier la clé" }).click();
+    }
+    await page.locator("#answer").fill(answer);
+    await page
+      .getByRole("button", { name: "Transmettre", exact: true })
+      .click();
+    await expect(
+      page.getByRole("region", { name: "Mission accomplie" }),
+    ).toBeVisible();
+    if (index < 3)
+      await page.getByRole("button", { name: "Mission suivante" }).click();
+  }
+  const progress = await page.evaluate(() =>
+    JSON.parse(localStorage.getItem("jc.progress.v1")!),
+  );
+  expect(
+    Object.values(progress.campaigns["signal-de-nuit"].missions).filter(
+      (m: any) => m.completedAt,
+    ),
+  ).toHaveLength(4);
+  expect(progress.campaigns["operation-cesar"]).toBeUndefined();
+});

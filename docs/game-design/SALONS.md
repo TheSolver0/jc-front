@@ -17,7 +17,7 @@ Tables Room et RoomMember via migration additive 202612300002_private_rooms. Une
 
 Le code d'invitation est généré aléatoirement sur 64 bits. Les opérations sont protégées par le jeton de session. Le code est communiqué seulement aux participants, qui peuvent le partager. Les réponses de salon ne contiennent ni les identifiants de connexion ni les sauvegardes. La liste des salons publics, le démarrage d'une partie, l'arbitrage compétitif et les notifications restent à réaliser.
 
-La présence est actualisée par requête HTTP POST toutes les trois secondes sur l'écran visible. Elle expire après douze secondes. Pas de suppression automatique des membres inactifs afin de permettre une reprise. Socket.IO et Redis pourront remplacer cette actualisation à l'arrivée du moteur de partie et d'un déploiement à plusieurs instances.
+La présence est actualisée par requête HTTP POST toutes les trois secondes sur l'écran visible. Elle expire après douze secondes. Pas de suppression automatique des membres inactifs afin de permettre une reprise. Socket.IO signale immédiatement les changements aux membres concernés. Les appels HTTP restent la source des données et assurent la reprise si le transport temps réel échoue. Redis reste à intégrer pour répartir les événements entre plusieurs instances.
 
 ## Recette locale
 
