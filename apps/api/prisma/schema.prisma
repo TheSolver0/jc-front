@@ -21,6 +21,9 @@ model Account {
  sessions Session[]
  ownedRoom Room?
  membership RoomMember?
+ leaderboardOptIn Boolean @default(false)
+ displayName String?
+ matchPlayers MatchPlayer[]
 }
 model Session {
  digest String @id
@@ -35,6 +38,8 @@ model Room {
  owner Account @relation(fields:[ownerLogin],references:[login],onDelete:Cascade)
  createdAt DateTime @default(now())
  members RoomMember[]
+ matchId String? @unique
+ match Match? @relation(fields:[matchId],references:[id],onDelete:SetNull)
 }
 model RoomMember {
  id String @id
@@ -48,4 +53,37 @@ model RoomMember {
  joinedAt DateTime @default(now())
  seenAt DateTime @default(now())
  @@index([roomCode])
+}
+model Match {
+ id String @id
+ startsAt DateTime
+ endsAt DateTime
+ finishedAt DateTime?
+ questions Json
+ createdAt DateTime @default(now())
+ room Room?
+ players MatchPlayer[]
+ @@index([endsAt])
+}
+model MatchPlayer {
+ id String @id
+ matchId String
+ match Match @relation(fields:[matchId],references:[id],onDelete:Cascade)
+ login String
+ account Account @relation(fields:[login],references:[login],onDelete:Cascade)
+ alias String
+ avatar String
+ score Int @default(0)
+ attempts MatchAttempt[]
+ @@unique([matchId,login])
+ @@index([login])
+}
+model MatchAttempt {
+ id String @id
+ playerId String
+ player MatchPlayer @relation(fields:[playerId],references:[id],onDelete:Cascade)
+ question Int
+ correct Boolean
+ createdAt DateTime @default(now())
+ @@index([playerId,question])
 }
