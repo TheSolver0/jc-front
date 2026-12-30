@@ -30,6 +30,10 @@ async function request(path: string, method: string, body?: unknown) {
       body: JSON.stringify(body),
     });
     if (res.status === 401) {
+      if (path === "recover")
+        throw Error("Identifiant ou code de secours invalide.");
+      if (path === "delete" || path === "recovery-code")
+        throw Error("Mot de passe incorrect ou session expirée.");
       session = null;
       throw Error(
         path === "login"
@@ -77,6 +81,22 @@ export async function disconnect() {
   } finally {
     session = null;
   }
+}
+export async function recoverAccount(
+  login: string,
+  code: string,
+  password: string,
+) {
+  await request("recover", "POST", { login, code, password });
+  session = null;
+}
+export async function manageAccount(
+  action: "recovery-code" | "delete",
+  password: string,
+): Promise<{ code: string }> {
+  const result = await request(action, "POST", { password });
+  if (action === "delete") session = null;
+  return result;
 }
 export async function sync(upload?: {
   revision: number;
