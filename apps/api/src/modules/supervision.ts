@@ -2,6 +2,7 @@ import {
   Body,
   Controller,
   ForbiddenException,
+  BadRequestException,
   Header,
   Headers,
   Injectable,
@@ -40,6 +41,11 @@ class FilterDto {
   @IsString()
   @MaxLength(36)
   search?: string;
+}
+class WagerEligibilityDto {
+  @IsUUID("all") code!: string;
+  @IsBoolean() verified!: boolean;
+  @IsOptional() @Matches(/^6[0-9]{8}$/) phone?: string;
 }
 class ModerationDto {
   @ApiProperty() @IsUUID("all") code!: string;
@@ -133,6 +139,10 @@ export class SupervisionService {
           events,
           players,
           orders,
+          liveMatches,
+          liveRooms,
+          liveSolo,
+          walletTransfers,
           audit,
         ] = await Promise.all([
           tx.account.count(),
@@ -160,12 +170,67 @@ export class SupervisionService {
               role: true,
               suspendedAt: true,
               analyticsOptIn: true,
+              wagerVerifiedAt: true,
             },
           }),
           tx.sandboxOrder.groupBy({
             by: ["status"],
             _count: { _all: true },
             _sum: { amount: true },
+          }),
+          tx.match.findMany({
+            where: { finishedAt: null, endsAt: { gt: now } },
+            select: {
+              id: true,
+              endsAt: true,
+              room: { select: { code: true } },
+              players: {
+                select: { id: true, alias: true, score: true },
+                orderBy: { score: "desc" },
+              },
+            },
+          }),
+          tx.room.findMany({
+            where: {
+              members: {
+                some: { seenAt: { gte: new Date(now.getTime() - 12000) } },
+              },
+            },
+            select: {
+              code: true,
+              members: {
+                select: { id: true, alias: true, seenAt: true, ready: true },
+              },
+            },
+          }),
+          tx.account.findMany({
+            where: {
+              suspendedAt: null,
+              analyticsOptIn: true,
+              gameSeenAt: { gte: new Date(now.getTime() - 25000) },
+              gameActivity: {
+                in: ["mission", "training", "tutorial", "intro"],
+              },
+            },
+            select: { publicCode: true, displayName: true, gameActivity: true },
+          }),
+          tx.walletTransfer.findMany({
+            orderBy: { createdAt: "desc" },
+            take: 50,
+            select: {
+              id: true,
+              kind: true,
+              amount: true,
+              status: true,
+              providerId: true,
+              createdAt: true,
+              wallet: {
+                select: {
+                  environment: true,
+                  account: { select: { publicCode: true, displayName: true } },
+                },
+              },
+            },
           }),
           tx.auditEntry.findMany({
             orderBy: { createdAt: "desc" },
@@ -186,6 +251,37 @@ export class SupervisionService {
           rooms,
           matches,
           finishedMatches,
+          liveMatches: liveMatches.map((m) => ({
+            id: m.id,
+            roomCode: m.room?.code ?? null,
+            endsAt: m.endsAt.toISOString(),
+            players: m.players,
+          })),
+          liveSolo: liveSolo.map((p) => ({
+            code: p.publicCode,
+            alias: p.displayName ?? "Agent",
+            activity: p.gameActivity ?? "",
+          })),
+          walletTransfers: walletTransfers.map((t) => ({
+            id: t.id,
+            code: t.wallet.account.publicCode,
+            alias: t.wallet.account.displayName ?? "Agent",
+            kind: t.kind,
+            environment: t.wallet.environment,
+            amount: t.amount,
+            status: t.status,
+            providerId: t.providerId,
+            at: t.createdAt.toISOString(),
+          })),
+          liveRooms: liveRooms.map((r) => ({
+            code: r.code,
+            players: r.members.map((m) => ({
+              id: m.id,
+              alias: m.alias,
+              online: now.getTime() - m.seenAt.getTime() <= 12000,
+              ready: m.ready,
+            })),
+          })),
           events: events.map((e) => ({ kind: e.kind, count: e._count._all })),
           players: players.map((p) => ({
             code: p.publicCode,
@@ -193,6 +289,7 @@ export class SupervisionService {
             role: p.role,
             suspended: !!p.suspendedAt,
             analytics: p.analyticsOptIn,
+            wagerVerified: !!p.wagerVerifiedAt,
           })),
           orders: orders.map((o) => ({
             status: o.status,
@@ -210,6 +307,39 @@ export class SupervisionService {
       },
       Prisma.TransactionIsolationLevel.ReadCommitted,
     );
+  }
+  wagerEligibility(auth: string, body: WagerEligibilityDto) {
+    return withAccount(this.db, auth, async (tx, login) => {
+      await requireAdmin(tx, login);
+      const account = await tx.account.findUnique({
+        where: { publicCode: body.code },
+      });
+      if (!account || account.role === "ADMIN")
+        throw new NotFoundException("Joueur introuvable");
+      if (body.verified && !body.phone)
+        throw new BadRequestException("Numéro vérifié requis");
+      if (
+        !!account.wagerVerifiedAt === body.verified &&
+        account.wagerPhone === (body.verified ? body.phone : null)
+      )
+        return { ok: true };
+      await tx.account.update({
+        where: { login: account.login },
+        data: {
+          wagerVerifiedAt: body.verified ? new Date() : null,
+          wagerPhone: body.verified ? body.phone : null,
+        },
+      });
+      await tx.auditEntry.create({
+        data: {
+          id: randomUUID(),
+          actorLogin: login,
+          targetCode: body.code,
+          action: body.verified ? "wager_verify" : "wager_revoke",
+        },
+      });
+      return { ok: true };
+    });
   }
   moderate(auth: string, body: ModerationDto) {
     return withAccount(this.db, auth, async (tx, login) => {
@@ -230,14 +360,8 @@ export class SupervisionService {
       });
       if (body.suspended) {
         await tx.session.deleteMany({ where: { login: account.login } });
-        const member = await tx.roomMember.findUnique({
-          where: { login: account.login },
-          include: { room: true },
-        });
-        if (member?.room.ownerLogin === account.login)
-          await tx.room.delete({ where: { code: member.roomCode } });
-        else if (member)
-          await tx.roomMember.delete({ where: { login: account.login } });
+        await tx.room.deleteMany({ where: { ownerLogin: account.login } });
+        await tx.roomMember.deleteMany({ where: { login: account.login } });
       }
       await tx.auditEntry.create({
         data: {
@@ -282,6 +406,12 @@ export class SupervisionController {
     @Body() body: FilterDto,
   ) {
     return this.supervision.overview(auth, body.search);
+  }
+  @Header("Cache-Control", "no-store") @Post("wager-eligibility") eligibility(
+    @Headers("authorization") auth: string,
+    @Body() body: WagerEligibilityDto,
+  ) {
+    return this.supervision.wagerEligibility(auth, body);
   }
   @Header("Cache-Control", "no-store") @Post("moderate") moderate(
     @Headers("authorization") auth: string,

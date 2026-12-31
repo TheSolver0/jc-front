@@ -1,0 +1,35 @@
+.decoder-tools {
+  margin: 1rem 0;
+}
+.decoder-tools summary {
+  cursor: pointer;
+  margin-bottom: 0.6rem;
+}
+.decoder-tools__mapping {
+  display: grid;
+  grid-template-columns: repeat(13, minmax(0, 1fr));
+  gap: 0.25rem;
+  margin: 0.75rem 0;
+}
+.decoder-tools__mapping span {
+  display: grid;
+  text-align: center;
+  padding: 0.2rem;
+  border: 1px solid #35454c;
+  font-family: monospace;
+}
+.decoder-tools__mapping small {
+  opacity: 0.6;
+}
+.decoder-tools__mapping strong {
+  color: #70dede;
+}
+.decoder-tools textarea {
+  width: 100%;
+  min-height: 3rem;
+}
+@media (max-width: 480px) {
+  .decoder-tools__mapping {
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+  }
+}

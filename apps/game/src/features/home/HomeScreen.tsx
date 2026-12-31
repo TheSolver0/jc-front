@@ -1,4 +1,5 @@
 import { useText } from "../../app/i18n";
+import { currentLogin } from "../account/cloud";
 import { track } from "../account/analytics";
 import { gsap } from "gsap";
 import { useLayoutEffect, useRef } from "react";
@@ -130,11 +131,6 @@ export function HomeScreen() {
         icon: "notes",
         route: { name: "social" },
       },
-      {
-        label: t("Boutique sandbox"),
-        icon: "dossier",
-        route: { name: "shop" },
-      },
     );
 
   return (
@@ -167,6 +163,33 @@ export function HomeScreen() {
           {camp.campaign?.synopsis ?? fallback.synopsis}
         </p>
 
+        {(import.meta.env.DEV || import.meta.env.VITE_ACCOUNT_API) && (
+          <div className="home__account">
+            {currentLogin() ? (
+              <Button
+                onClick={() => navigate({ name: "account", mode: "login" })}
+              >
+                {t("Mon compte")}
+              </Button>
+            ) : (
+              <>
+                <Button
+                  variant="primary"
+                  onClick={() =>
+                    navigate({ name: "account", mode: "register" })
+                  }
+                >
+                  {t("Créer un compte")}
+                </Button>
+                <Button
+                  onClick={() => navigate({ name: "account", mode: "login" })}
+                >
+                  {t("Se connecter")}
+                </Button>
+              </>
+            )}
+          </div>
+        )}
         <div className="home__primary">
           <Button
             variant="primary"

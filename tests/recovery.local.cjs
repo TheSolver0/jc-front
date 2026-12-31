@@ -15,7 +15,7 @@ async function run() {
       viewport: { width: 320, height: 700 },
     });
     page.setDefaultTimeout(10000);
-    await page.goto("http://localhost:5173/#/parametres");
+    await page.goto("http://localhost:5173/#/compte");
     const cloud = page.locator(".cloud");
     const click = (text) =>
       cloud.getByRole("button", { name: text, exact: true }).click();

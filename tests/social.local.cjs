@@ -16,7 +16,7 @@ async function run() {
     async function connect(index, width) {
       const page = await browser.newPage({ viewport: { width, height: 760 } });
       page.setDefaultTimeout(15000);
-      await page.goto("http://localhost:5173/#/parametres");
+      await page.goto("http://localhost:5173/#/compte");
       const account = page.locator(".cloud");
       await account.getByText("Créer un compte", { exact: true }).click();
       await account.locator("[name=login]").fill(logins[index]);
@@ -40,7 +40,7 @@ async function run() {
     await a.goto("http://localhost:5173/#/contacts");
     await a.getByRole("button", { name: "Inviter au salon" }).click();
     await b.getByRole("button", { name: "Rejoindre le salon" }).click();
-    await b.getByText("2 / 4 agents", { exact: false }).waitFor();
+    await b.getByText("2 / 100 agents", { exact: false }).waitFor();
     assert.equal(
       await b.evaluate(() => document.documentElement.scrollWidth),
       390,

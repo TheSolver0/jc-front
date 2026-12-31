@@ -41,7 +41,11 @@ const contact = {
   publicCode: true,
   displayName: true,
   lastSeenAt: true,
-  membership: { select: { seenAt: true } },
+  memberships: {
+    select: { seenAt: true },
+    orderBy: { seenAt: "desc" as const },
+    take: 1,
+  },
 };
 const related = { left: { select: contact }, right: { select: contact } };
 function belongs(login: string) {
@@ -81,7 +85,10 @@ export class SocialService {
           data: { displayName: alias, lastSeenAt: new Date() },
           select: {
             publicCode: true,
-            membership: {
+            memberships: {
+              where: { room: { matchId: null } },
+              orderBy: { seenAt: "desc" },
+              take: 1,
               select: { roomCode: true, room: { select: { matchId: true } } },
             },
           },
@@ -101,10 +108,7 @@ export class SocialService {
         const now = Date.now();
         return {
           code: self.publicCode,
-          roomCode:
-            self.membership && !self.membership.room.matchId
-              ? self.membership.roomCode
-              : null,
+          roomCode: self.memberships[0]?.roomCode ?? null,
           contacts: friendships.map((f) => {
             const other = f.leftLogin === login ? f.right : f.left;
             return {
@@ -120,7 +124,7 @@ export class SocialService {
                 f.accepted &&
                 Math.max(
                   other.lastSeenAt?.getTime() ?? 0,
-                  other.membership?.seenAt.getTime() ?? 0,
+                  other.memberships[0]?.seenAt.getTime() ?? 0,
                 ) >
                   now - 30000,
             };
@@ -200,8 +204,8 @@ export class SocialService {
       const friend = await tx.friendship.findFirst({
         where: { id, accepted: true, ...belongs(login) },
       });
-      const member = await tx.roomMember.findUnique({
-        where: { login },
+      const member = await tx.roomMember.findFirst({
+        where: { login, roomCode },
         include: { room: true },
       });
       if (

@@ -13,6 +13,11 @@ export type Route =
   | { name: "records" }
   | { name: "social" }
   | { name: "shop" }
+  | {
+      name: "account";
+      mode: "login" | "register";
+      returnTo?: "rooms" | "social" | "records";
+    }
   | { name: "mission"; id: string }
   | { name: "training" }
   /** Initiation au protocole César. `offer` : affiche d'abord la proposition. */
@@ -53,6 +58,18 @@ export function parseHash(hash: string): Route {
       return { name: "social" };
     case "boutique":
       return { name: "shop" };
+    case "compte": {
+      const q = new URLSearchParams(query);
+      const back = q.get("retour");
+      return {
+        name: "account",
+        mode: q.get("mode") === "register" ? "register" : "login",
+        returnTo:
+          back === "rooms" || back === "social" || back === "records"
+            ? back
+            : undefined,
+      };
+    }
     case "mission":
       return parts[1]
         ? { name: "mission", id: decode(parts[1]) }
@@ -92,6 +109,10 @@ export function href(r: Route): string {
       return "#/contacts";
     case "shop":
       return "#/boutique";
+    case "account":
+      return (
+        "#/compte?mode=" + r.mode + (r.returnTo ? "&retour=" + r.returnTo : "")
+      );
     case "mission":
       return `#/mission/${encodeURIComponent(r.id)}`;
     case "training":

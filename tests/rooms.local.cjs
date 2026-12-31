@@ -17,7 +17,7 @@ async function run() {
       const page = await browser.newPage({ viewport: { width, height: 740 } });
       page.setDefaultTimeout(12000);
       page.on("pageerror", (error) => console.log(error.message));
-      await page.goto("http://localhost:5173/#/parametres");
+      await page.goto("http://localhost:5173/#/compte");
       const panel = page.locator(".cloud");
       await panel.getByText("Créer un compte", { exact: true }).click();
       await panel.locator("[name=login]").fill(logins[index]);
@@ -39,7 +39,7 @@ async function run() {
       .inputValue();
     await guest.getByLabel("Code d’invitation").fill(code);
     await guest.getByRole("button", { name: "Rejoindre", exact: true }).click();
-    await host.getByText("2 / 4 agents", { exact: false }).waitFor();
+    await host.getByText("2 / 100 agents", { exact: false }).waitFor();
     await guest.getByRole("button", { name: "Je suis prêt" }).click();
     await host.getByText("1 agent prêt", { exact: false }).waitFor();
     if (process.env.JC_ROOM_SCREENSHOT) {

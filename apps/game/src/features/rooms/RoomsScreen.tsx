@@ -1,3 +1,5 @@
+import { WalletPanel } from "../account/WalletPanel";
+import { DecoderTools } from "../terminal/DecoderTools";
 import { useText } from "../../app/i18n";
 import { useEffect, useRef, useState } from "react";
 import type { RoomView } from "@jc/contracts";
@@ -10,6 +12,8 @@ import {
   currentLogin,
   roomAction,
   roomStatus,
+  listRooms,
+  selectRoom,
   subscribeRealtime,
 } from "../account/cloud";
 import "./rooms.css";
@@ -20,12 +24,15 @@ export function RoomsScreen() {
   const { progress } = useGame();
   const agent = profile(progress);
   const [connected, setConnected] = useState(!!currentLogin());
+  const [rooms, setRooms] = useState<RoomView[]>([]);
+  const [newRoom, setNewRoom] = useState(false);
   const [room, setRoom] = useState<RoomView | null>(null);
   const [pending, setPending] = useState(true);
   const [busy, setBusy] = useState(false);
   const [stale, setStale] = useState(false);
   const [notice, setNotice] = useState("");
   const [connectionError, setConnectionError] = useState("");
+  const [stakeProposal, setStakeProposal] = useState(100);
   const [invitation, setInvitation] = useState("");
   const [confirmLeave, setConfirmLeave] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -47,12 +54,14 @@ export function RoomsScreen() {
       try {
         if (document.hidden) return;
         const value = await roomStatus();
+        const available = await listRooms();
         if (active && requested === version.current) {
           if (lastRoom.current && !value)
             setNotice(t("Le salon a été fermé ou vous en êtes sorti."));
           lastRoom.current = value;
           setRoom(value);
-          if (value?.matchActive && value.matchId) {
+          setRooms(available);
+          if (value?.matchActive && value.matchId && !newRoom) {
             navigate({ name: "match", id: value.matchId });
             return;
           }
@@ -92,7 +101,7 @@ export function RoomsScreen() {
       active = false;
       clearTimeout(timer);
     };
-  }, [connected, busy]);
+  }, [connected, busy, newRoom]);
   async function command(operation: () => Promise<RoomView | null>) {
     version.current++;
     setBusy(true);
@@ -102,6 +111,8 @@ export function RoomsScreen() {
       const value = await operation();
       lastRoom.current = value;
       setRoom(value);
+      setNewRoom(false);
+      setRooms(await listRooms());
       setStale(false);
       setConnectionError("");
       setCopied(false);
@@ -134,6 +145,33 @@ export function RoomsScreen() {
         onBack={() => navigate({ name: "home" })}
       />
       <main className="screen__content rooms__content screen-enter">
+        {connected && !pending && (
+          <section className="rooms__panel">
+            <h2>{t("Mes salons")}</h2>
+            <div className="rooms__actions">
+              {rooms.map((r) => (
+                <Button
+                  key={r.code}
+                  disabled={busy}
+                  onClick={() => {
+                    selectRoom(r.code);
+                    void command(roomStatus);
+                  }}
+                >
+                  {r.code} · {r.members.length} agents
+                </Button>
+              ))}
+              <Button onClick={() => setNewRoom(true)}>
+                {t("Créer ou rejoindre un autre salon")}
+              </Button>
+              {newRoom && room && (
+                <Button onClick={() => setNewRoom(false)}>
+                  {t("Retour au salon")}
+                </Button>
+              )}
+            </div>
+          </section>
+        )}
         {!connected ? (
           <section className="rooms__panel">
             <span className="label label--cyan">{t("Accès agence")}</span>
@@ -145,7 +183,9 @@ export function RoomsScreen() {
             </p>
             <Button
               variant="primary"
-              onClick={() => navigate({ name: "settings" })}
+              onClick={() =>
+                navigate({ name: "account", mode: "login", returnTo: "rooms" })
+              }
             >
               {t("Accéder à mon compte")}
             </Button>
@@ -154,7 +194,7 @@ export function RoomsScreen() {
           <section className="rooms__panel" aria-busy="true">
             <p>{t("Connexion au réseau de l’agence…")}</p>
           </section>
-        ) : !room ? (
+        ) : !room || newRoom ? (
           <div className="rooms__launch">
             <section className="rooms__panel">
               <div className="rooms__identity">
@@ -164,7 +204,7 @@ export function RoomsScreen() {
                     {t("Votre indicatif")}
                   </span>
                   <h1>{agent.codename}</h1>
-                  <p>{t("Salon privé · jusqu’à 4 agents")}</p>
+                  <p>{t("Salon privé · invitez votre équipe")}</p>
                 </div>
               </div>
               <Button
@@ -283,14 +323,94 @@ export function RoomsScreen() {
                 </article>
               ))}
               {Array.from(
-                { length: room.capacity - room.members.length },
+                { length: Math.min(1, room.capacity - room.members.length) },
                 (_, i) => (
                   <article className="rooms__member rooms__empty" key={i}>
                     <span className="rooms__slot">+</span>
-                    <span>{t("Place disponible")}</span>
+                    <span>
+                      {room.capacity - room.members.length}{" "}
+                      {t("places disponibles")}
+                    </span>
                   </article>
                 ),
               )}
+            </section>
+            {room.wagerEnabled && (
+              <section className="rooms__panel">
+                <h2>
+                  Mise commune ·{" "}
+                  {room.wagerMode === "live" ? "FCFA réels" : "Test Fapshi"}
+                </h2>
+                <p>
+                  {room.stake
+                    ? room.stake +
+                      (room.wagerMode === "live"
+                        ? " FCFA par agent · cagnotte "
+                        : " FCFA de test par agent · cagnotte ") +
+                      room.stake * room.members.length +
+                      " FCFA"
+                    : "Partie gratuite"}
+                </p>
+                {me?.host && !room.matchId && (
+                  <div>
+                    <label>
+                      Mise par agent{" "}
+                      <input
+                        className="field"
+                        type="number"
+                        min={100}
+                        max={10000}
+                        value={stakeProposal}
+                        onChange={(e) =>
+                          setStakeProposal(Number(e.target.value))
+                        }
+                      />
+                    </label>
+                    <Button
+                      disabled={
+                        busy ||
+                        stakeProposal < 100 ||
+                        stakeProposal > 10000 ||
+                        !Number.isInteger(stakeProposal)
+                      }
+                      onClick={() =>
+                        command(() =>
+                          roomAction({
+                            action: "stake",
+                            code: room.code,
+                            stake: stakeProposal,
+                          }),
+                        )
+                      }
+                    >
+                      Proposer la mise
+                    </Button>
+                    <Button
+                      disabled={busy}
+                      onClick={() =>
+                        command(() =>
+                          roomAction({
+                            action: "stake",
+                            code: room.code,
+                            stake: 0,
+                          }),
+                        )
+                      }
+                    >
+                      Partie gratuite
+                    </Button>
+                  </div>
+                )}
+                <p>
+                  La disponibilité confirme votre accord. La mise est débitée au
+                  lancement, la cagnotte est répartie entre les meilleurs scores
+                  à la fin. Un score nul pour tous déclenche le remboursement.
+                </p>
+                <WalletPanel />
+              </section>
+            )}
+            <section className="rooms__panel">
+              <DecoderTools />
             </section>
             <section className="rooms__panel rooms__actions">
               <div>
@@ -341,13 +461,19 @@ export function RoomsScreen() {
                             action: "ready",
                             code: room.code,
                             ready: !me?.ready,
+                            stake: room.stake,
+                            environment: room.stake
+                              ? (room.wagerMode ?? undefined)
+                              : undefined,
                           }),
                         )
                       }
                     >
                       {me?.ready
                         ? t("Annuler ma disponibilité")
-                        : t("Je suis prêt")}
+                        : room.stake
+                          ? `Accepter ${room.stake} FCFA${room.wagerMode === "live" ? " réels" : " de test"} et jouer`
+                          : t("Je suis prêt")}
                     </Button>
                     {me?.host && (
                       <Button

@@ -9,7 +9,14 @@ import {
   Post,
 } from "@nestjs/common";
 import { ApiBearerAuth, ApiProperty } from "@nestjs/swagger";
-import { IsBoolean, Matches } from "class-validator";
+import {
+  IsBoolean,
+  IsInt,
+  IsOptional,
+  Matches,
+  Max,
+  Min,
+} from "class-validator";
 import { randomBytes, randomUUID } from "node:crypto";
 import { Prisma } from "@prisma/client";
 import { Database } from "../infrastructure/database";
@@ -18,9 +25,16 @@ import {
   withAccount,
   type Notify,
 } from "../infrastructure/session-transaction";
+import { wagerEnabled, wagerMode, eligibleForStake } from "./wallet";
 import { isFinished } from "./competition";
 
-const capacity = 4;
+const configuredCapacity = Number(process.env.JC_ROOM_CAPACITY ?? 100);
+const capacity =
+  Number.isInteger(configuredCapacity) &&
+  configuredCapacity >= 2 &&
+  configuredCapacity <= 500
+    ? configuredCapacity
+    : 100;
 const presenceWindow = 12_000;
 const include = {
   members: { orderBy: { joinedAt: "asc" as const } },
@@ -41,8 +55,16 @@ class JoinDto extends IdentityDto {
 class CodeDto {
   @ApiProperty() @Matches(/^[A-F0-9]{16}$/) code!: string;
 }
+class StatusDto {
+  @IsOptional() @Matches(/^[A-F0-9]{16}$/) code?: string;
+}
+class StakeDto extends CodeDto {
+  @IsInt() @Min(0) @Max(10000) stake!: number;
+}
 class ReadyDto extends CodeDto {
   @ApiProperty() @IsBoolean() ready!: boolean;
+  @IsOptional() @IsInt() @Min(0) @Max(10000) stake?: number;
+  @IsOptional() @Matches(/^(sandbox|live)$/) environment?: string;
 }
 type Tx = Prisma.TransactionClient;
 type Room = Prisma.RoomGetPayload<{ include: typeof include }>;
@@ -55,7 +77,10 @@ function view(room: Room, login: string): RoomView {
     code: room.code,
     matchId: room.matchId,
     matchActive: !!room.match && !isFinished(room.match),
-    capacity,
+    capacity: Math.max(capacity, room.members.length),
+    stake: room.stake,
+    wagerEnabled: wagerEnabled(),
+    wagerMode: room.stakeEnvironment ?? wagerMode(),
     selfId: me.id,
     members: room.members.map((m) => {
       const online = now - m.seenAt.getTime() <= presenceWindow;
@@ -82,23 +107,24 @@ export class Rooms {
   ) {
     return withAccount(this.db, authorization, run, isolationLevel);
   }
-  private async membership(tx: Tx, login: string) {
-    return tx.roomMember.findUnique({
-      where: { login },
+  private async membership(tx: Tx, login: string, code?: string) {
+    return tx.roomMember.findFirst({
+      where: { login, ...(code ? { roomCode: code } : {}) },
+      orderBy: { seenAt: "desc" },
       include: { room: { include } },
     });
   }
-  async status(auth: string) {
+  async status(auth: string, code?: string) {
     return this.operation(
       auth,
       async (tx, login, notify) => {
-        const member = await this.membership(tx, login);
+        const member = await this.membership(tx, login, code);
         if (!member) return null;
         const now = new Date();
         const online =
           now.getTime() - member.seenAt.getTime() <= presenceWindow;
         const updated = await tx.roomMember.update({
-          where: { login, id: member.id, seenAt: member.seenAt },
+          where: { id: member.id, seenAt: member.seenAt },
           data: { seenAt: now, ...(!online ? { ready: false } : {}) },
           include: { room: { include } },
         });
@@ -112,10 +138,22 @@ export class Rooms {
       Prisma.TransactionIsolationLevel.ReadCommitted,
     );
   }
+  async list(auth: string) {
+    return this.operation(
+      auth,
+      async (tx, login) => {
+        const members = await tx.roomMember.findMany({
+          where: { login },
+          include: { room: { include } },
+          orderBy: { joinedAt: "desc" },
+        });
+        return { rooms: members.map((member) => view(member.room, login)) };
+      },
+      Prisma.TransactionIsolationLevel.ReadCommitted,
+    );
+  }
   async create(auth: string, identity: IdentityDto) {
     return this.operation(auth, async (tx, login, notify) => {
-      if (await this.membership(tx, login))
-        throw new ConflictException("Vous êtes déjà dans un salon.");
       const room = await tx.room.create({
         data: {
           code: randomBytes(8).toString("hex").toUpperCase(),
@@ -130,11 +168,8 @@ export class Rooms {
   }
   async join(auth: string, { code, ...identity }: JoinDto) {
     return this.operation(auth, async (tx, login, notify) => {
-      const member = await this.membership(tx, login);
-      if (member) {
-        if (member.roomCode === code) return view(member.room, login);
-        throw new ConflictException("Quittez votre salon actuel.");
-      }
+      const member = await this.membership(tx, login, code);
+      if (member) return view(member.room, login);
       const room = await tx.room.findUnique({ where: { code }, include });
       if (!room) throw new NotFoundException("Invitation inconnue");
       if (room.matchId)
@@ -155,15 +190,67 @@ export class Rooms {
       return view(updated, login);
     });
   }
-  async ready(auth: string, code: string, ready: boolean) {
+  async stake(auth: string, code: string, stake: number) {
     return this.operation(auth, async (tx, login, notify) => {
-      const member = await this.membership(tx, login);
+      const member = await this.membership(tx, login, code);
+      if (!member || member.room.ownerLogin !== login || member.room.matchId)
+        throw new ConflictException("Proposition indisponible");
+      if (
+        stake &&
+        (!wagerEnabled() || stake < 100 || !(await eligibleForStake(tx, login)))
+      )
+        throw new ConflictException("Mise indisponible");
+      await tx.room.update({
+        where: { code },
+        data: { stake, stakeEnvironment: stake ? wagerMode() : null },
+      });
+      await tx.roomMember.updateMany({
+        where: { roomCode: code },
+        data: { ready: false },
+      });
+      const room = await tx.room.findUniqueOrThrow({
+        where: { code },
+        include,
+      });
+      notify(
+        room.members.map((m) => m.login),
+        "rooms",
+      );
+      return view(room, login);
+    });
+  }
+  async ready(
+    auth: string,
+    code: string,
+    ready: boolean,
+    stake = 0,
+    environment?: string,
+  ) {
+    return this.operation(auth, async (tx, login, notify) => {
+      const member = await this.membership(tx, login, code);
       if (!member || member.roomCode !== code)
         throw new NotFoundException("Salon introuvable");
       if (member.room.matchId)
         throw new ConflictException("Partie ou débriefing en cours.");
+      if (
+        ready &&
+        (stake !== member.room.stake ||
+          (stake > 0 && environment !== member.room.stakeEnvironment))
+      )
+        throw new ConflictException("La mise a changé");
+      if (ready && member.room.stake) {
+        const wallet = await tx.wallet.findUnique({ where: { login } });
+        if (
+          !wagerEnabled() ||
+          member.room.stakeEnvironment !== wagerMode() ||
+          wallet?.environment !== wagerMode() ||
+          !(await eligibleForStake(tx, login)) ||
+          (wallet?.balance ?? 0) < member.room.stake
+        )
+          throw new ConflictException("Solde de test insuffisant");
+      }
       const updated = await tx.roomMember.update({
-        where: { login },
+        where: { id: member.id },
         data: { ready, seenAt: new Date() },
         include: { room: { include } },
       });
@@ -176,7 +263,7 @@ export class Rooms {
   }
   async leave(auth: string, code: string) {
     return this.operation(auth, async (tx, login, notify) => {
-      const member = await this.membership(tx, login);
+      const member = await this.membership(tx, login, code);
       if (!member) return { ok: true };
       if (member.roomCode !== code)
         throw new ConflictException("Le salon a changé");
@@ -188,7 +275,7 @@ export class Rooms {
       );
       if (member.room.ownerLogin === login)
         await tx.room.delete({ where: { code: member.roomCode } });
-      else await tx.roomMember.delete({ where: { login } });
+      else await tx.roomMember.delete({ where: { id: member.id } });
       return { ok: true };
     });
   }
@@ -198,9 +285,17 @@ export class Rooms {
 export class RoomController {
   constructor(private rooms: Rooms) {}
   @Header("Cache-Control", "no-store")
+  @Post("list")
+  list(@Headers("authorization") auth: string) {
+    return this.rooms.list(auth);
+  }
+  @Header("Cache-Control", "no-store")
   @Post("status")
-  async status(@Headers("authorization") auth: string) {
-    return { room: await this.rooms.status(auth) };
+  async status(
+    @Headers("authorization") auth: string,
+    @Body() body?: StatusDto,
+  ) {
+    return { room: await this.rooms.status(auth, body?.code) };
   }
   @Header("Cache-Control", "no-store")
   @Post("create")
@@ -213,9 +308,20 @@ export class RoomController {
     return this.rooms.join(auth, body);
   }
   @Header("Cache-Control", "no-store")
+  @Post("stake")
+  stake(@Headers("authorization") auth: string, @Body() body: StakeDto) {
+    return this.rooms.stake(auth, body.code, body.stake);
+  }
+  @Header("Cache-Control", "no-store")
   @Post("ready")
   ready(@Headers("authorization") auth: string, @Body() body: ReadyDto) {
-    return this.rooms.ready(auth, body.code, body.ready);
+    return this.rooms.ready(
+      auth,
+      body.code,
+      body.ready,
+      body.stake,
+      body.environment,
+    );
   }
   @Header("Cache-Control", "no-store")
   @Post("leave")

@@ -7,7 +7,6 @@ import type { Settings } from "../../game/progress/storage";
 import { Button, TopBar } from "../../ui/components";
 import "./settings.css";
 import { ProgressTransfer } from "./ProgressTransfer";
-import { AccountPanel } from "../account/AccountPanel";
 
 function Row({
   label,
@@ -219,7 +218,9 @@ export function SettingsScreen() {
         </section>
 
         {(import.meta.env.DEV || import.meta.env.VITE_ACCOUNT_API) && (
-          <AccountPanel />
+          <Button onClick={() => navigate({ name: "account", mode: "login" })}>
+            {t("Mon compte")}
+          </Button>
         )}
         <section className="set-group" aria-labelledby="sg-data">
           <h2 id="sg-data" className="label label--cyan">

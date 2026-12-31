@@ -1,5 +1,5 @@
 import { useText } from "../../app/i18n";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useGame } from "../../app/GameProvider";
 import { parseProgress, summary } from "../../game/progress/transfer";
 import { Button } from "../../ui/components";
@@ -13,11 +13,14 @@ import {
 import { RecoveryForm } from "./RecoveryForm";
 import { AnalyticsPreference } from "./analytics";
 import "./account.css";
-export function AccountPanel() {
+export function AccountPanel({
+  initialCreating = false,
+  onSignedIn,
+}: { initialCreating?: boolean; onSignedIn?: () => void } = {}) {
   const t = useText();
   const { progress, restoreProgress } = useGame();
   const [login, setLogin] = useState(currentLogin);
-  const [creating, create] = useState(false);
+  const [creating, create] = useState(initialCreating);
   const [busy, wait] = useState(false);
   const [message, report] = useState("");
   const [remote, show] = useState<Remote | null>(null);
@@ -39,6 +42,9 @@ export function AccountPanel() {
   async function refresh() {
     show(await sync());
   }
+  useEffect(() => {
+    if (currentLogin()) void run(refresh);
+  }, []);
   async function confirm() {
     if (!remote) return;
     if (choice === "send") {
@@ -83,6 +89,10 @@ export function AccountPanel() {
                   String(data.get("password")),
                 );
                 form.reset();
+                if (onSignedIn) {
+                  onSignedIn();
+                  return;
+                }
                 await refresh();
               });
             }}
@@ -105,13 +115,13 @@ export function AccountPanel() {
               />
             </label>
             <label>
-              {t("Mot de passe · 15 à 128 caractères")}
+              {t("Mot de passe · 8 caractères minimum")}
               <input
                 className="field"
                 name="password"
                 type="password"
                 autoComplete={creating ? "new-password" : "current-password"}
-                minLength={15}
+                minLength={8}
                 maxLength={128}
                 required
               />

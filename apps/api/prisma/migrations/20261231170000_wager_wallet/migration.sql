@@ -1,0 +1,8 @@
+ALTER TABLE "Account" ADD COLUMN "gameSeenAt" TIMESTAMP(3), ADD COLUMN "gameActivity" TEXT;
+ALTER TABLE "Room" ADD COLUMN "stake" INTEGER NOT NULL DEFAULT 0 CHECK ("stake" >= 0);
+ALTER TABLE "Match" ADD COLUMN "stakesSettledAt" TIMESTAMP(3);
+CREATE TABLE "Wallet" ("login" TEXT PRIMARY KEY REFERENCES "Account"("login") ON DELETE RESTRICT ON UPDATE CASCADE, "balance" INTEGER NOT NULL DEFAULT 0 CHECK ("balance" >= 0));
+CREATE TABLE "WalletTransfer" ("id" TEXT PRIMARY KEY, "login" TEXT NOT NULL REFERENCES "Wallet"("login") ON DELETE RESTRICT ON UPDATE CASCADE, "kind" TEXT NOT NULL, "amount" INTEGER NOT NULL CHECK ("amount" >= 100), "phone" TEXT NOT NULL, "status" TEXT NOT NULL DEFAULT 'SUBMITTING', "providerId" TEXT UNIQUE, "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP);
+CREATE INDEX "WalletTransfer_login_idx" ON "WalletTransfer"("login");
+CREATE TABLE "MatchStake" ("matchId" TEXT NOT NULL REFERENCES "Match"("id") ON DELETE RESTRICT ON UPDATE CASCADE, "login" TEXT NOT NULL REFERENCES "Wallet"("login") ON DELETE RESTRICT ON UPDATE CASCADE, "amount" INTEGER NOT NULL CHECK ("amount" >= 100), "award" INTEGER, PRIMARY KEY ("matchId","login"));
+CREATE INDEX "MatchStake_login_idx" ON "MatchStake"("login");

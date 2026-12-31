@@ -162,7 +162,14 @@ export async function sync(upload?: {
 type RoomAction =
   | { action: "create"; alias: string; avatar: string }
   | { action: "join"; code: string; alias: string; avatar: string }
-  | { action: "ready"; code: string; ready: boolean }
+  | { action: "stake"; code: string; stake: number }
+  | {
+      action: "ready";
+      code: string;
+      ready: boolean;
+      stake?: number;
+      environment?: string;
+    }
   | { action: "leave"; code: string };
 
 function roomView(value: unknown): RoomView {
@@ -170,7 +177,8 @@ function roomView(value: unknown): RoomView {
   if (
     !room ||
     !/^[A-F0-9]{16}$/.test(room.code) ||
-    room.capacity !== 4 ||
+    !Number.isInteger(room.capacity) ||
+    room.capacity < 2 ||
     !Array.isArray(room.members) ||
     room.members.length > room.capacity ||
     !room.members.some((m) => m.id === room.selfId) ||
@@ -187,14 +195,42 @@ function roomView(value: unknown): RoomView {
     throw Error("Données de salon invalides.");
   return room;
 }
+let selectedRoom: string | undefined;
+let selectedGeneration = -1;
+export function selectRoom(code?: string) {
+  selectedRoom = code;
+  selectedGeneration = sessionGeneration;
+}
+export async function listRooms(): Promise<RoomView[]> {
+  const result = await request("rooms/list", "POST");
+  return result.rooms.map(roomView);
+}
 export async function roomStatus(): Promise<RoomView | null> {
-  const result = await request("rooms/status", "POST");
-  return result.room === null ? null : roomView(result.room);
+  const result = await request(
+    "rooms/status",
+    "POST",
+    selectedGeneration === sessionGeneration && selectedRoom
+      ? { code: selectedRoom }
+      : undefined,
+  );
+  if (result.room === null) {
+    selectRoom();
+    return null;
+  }
+  const room = roomView(result.room);
+  selectRoom(room.code);
+  return room;
 }
 export async function roomAction({
   action,
   ...body
 }: RoomAction): Promise<RoomView | null> {
   const result = await request("rooms/" + action, "POST", body);
-  return action === "leave" ? null : roomView(result);
+  if (action === "leave") {
+    selectedRoom = undefined;
+    return null;
+  }
+  const room = roomView(result);
+  selectRoom(room.code);
+  return room;
 }

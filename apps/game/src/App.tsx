@@ -15,6 +15,8 @@ import { MatchScreen } from "./features/matches/MatchScreen";
 import { RecordsScreen } from "./features/records/RecordsScreen";
 import { SocialScreen } from "./features/social/SocialScreen";
 import { ShopScreen } from "./features/shop/ShopScreen";
+import { currentLogin, request } from "./features/account/cloud";
+import { AccountScreen } from "./features/account/AccountScreen";
 import { Button } from "./ui/components";
 import { useVisualViewportHeight } from "./ui/hooks";
 
@@ -25,6 +27,26 @@ function Screens() {
     window.scrollTo(0, 0);
   }, [route]);
 
+  useEffect(() => {
+    const activity = [
+      "mission",
+      "training",
+      "tutorial",
+      "intro",
+      "match",
+      "rooms",
+      "home",
+    ].includes(route.name)
+      ? route.name
+      : "other";
+    const ping = () => {
+      if (currentLogin() && !document.hidden)
+        void request("presence", "POST", { activity }).catch(() => {});
+    };
+    ping();
+    const timer = setInterval(ping, 10000);
+    return () => clearInterval(timer);
+  }, [route.name]);
   switch (route.name) {
     case "intro":
       return <IntroScreen then={route.then} />;
@@ -44,6 +66,16 @@ function Screens() {
       );
     case "records":
       return <RecordsScreen />;
+    case "account":
+      return import.meta.env.DEV || import.meta.env.VITE_ACCOUNT_API ? (
+        <AccountScreen
+          key={route.mode}
+          mode={route.mode}
+          returnTo={route.returnTo}
+        />
+      ) : (
+        <HomeScreen />
+      );
     case "social":
       return import.meta.env.DEV || import.meta.env.VITE_ACCOUNT_API ? (
         <SocialScreen />
@@ -51,11 +83,7 @@ function Screens() {
         <HomeScreen />
       );
     case "shop":
-      return import.meta.env.DEV || import.meta.env.VITE_ACCOUNT_API ? (
-        <ShopScreen />
-      ) : (
-        <HomeScreen />
-      );
+      return import.meta.env.DEV ? <ShopScreen /> : <HomeScreen />;
     case "mission":
       return <TerminalScreen key={route.id} missionId={route.id} />;
     case "training":

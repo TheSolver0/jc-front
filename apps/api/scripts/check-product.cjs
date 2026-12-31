@@ -94,7 +94,59 @@ async function run() {
   );
   assert.ok(owned.owned.includes("archive_insignia"));
   assert.equal(owned.orders.find((o) => o.id === next.id).status, "approved");
+  await call("account/presence", { activity: "mission" }, player);
+  const solo = await call("admin/overview", {}, admin);
+  assert.ok(
+    solo.liveSolo.some((p) => p.code === code && p.activity === "mission"),
+  );
+  const room = await call(
+    "account/rooms/create",
+    { alias: "QA PRODUCT", avatar: "owl" },
+    player,
+  );
+  await call(
+    "account/rooms/join",
+    { code: room.code, alias: "QA OTHER", avatar: "owl" },
+    other,
+  );
+  await call("account/presence", { activity: "rooms" }, player);
+  await call("account/rooms/ready", { code: room.code, ready: true }, player);
+  await call("account/rooms/ready", { code: room.code, ready: true }, other);
+  const match = await call(
+    "account/matches/start",
+    { code: room.code },
+    player,
+  );
   const summary = await call("admin/overview", { search: code }, admin);
+  assert.ok(
+    summary.liveRooms.some(
+      (r) => r.code === room.code && r.players.length === 2,
+    ),
+  );
+  assert.ok(
+    summary.liveMatches.some(
+      (m) => m.id === match.id && m.players.length === 2,
+    ),
+  );
+  await db.match.delete({ where: { id: match.id } });
+  await call("account/rooms/leave", { code: room.code }, player);
+  await call(
+    "admin/wager-eligibility",
+    { code, verified: true, phone: "670000000" },
+    player,
+    403,
+  );
+  await call(
+    "admin/wager-eligibility",
+    { code, verified: true, phone: "670000000" },
+    admin,
+  );
+  assert.equal(
+    (await call("admin/overview", { search: code }, admin)).players[0]
+      .wagerVerified,
+    true,
+  );
+  await call("admin/wager-eligibility", { code, verified: false }, admin);
   assert.equal(summary.players.length, 1);
   assert.equal(summary.players[0].code, code);
   assert.ok(
@@ -118,7 +170,7 @@ async function run() {
       "archive_insignia",
     ),
   );
-  assert.equal(await db.auditEntry.count({ where: { targetCode: code } }), 2);
+  assert.equal(await db.auditEntry.count({ where: { targetCode: code } }), 4);
   await db.auditEntry.deleteMany({ where: { targetCode: code } });
   console.log(
     "Admin role, isolated moderation, revocation, analytics opt-in/purge, sandbox refusal/approval and entitlement idempotence OK",

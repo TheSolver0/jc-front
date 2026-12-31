@@ -17,7 +17,7 @@ async function run() {
       const page = await browser.newPage({ viewport: { width, height: 760 } });
       page.setDefaultTimeout(15000);
       page.on("pageerror", (e) => console.log(e.message));
-      await page.goto("http://localhost:5173/#/parametres");
+      await page.goto("http://localhost:5173/#/compte");
       const account = page.locator(".cloud");
       await account.getByText("Créer un compte", { exact: true }).click();
       await account.locator("[name=login]").fill(logins[index]);

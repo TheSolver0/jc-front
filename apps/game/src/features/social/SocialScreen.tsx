@@ -114,7 +114,11 @@ export function SocialScreen() {
           <section className="rooms__panel">
             <h1>{t("Connectez votre compte")}</h1>
             <p>{t("Les contacts et invitations sont associés au compte.")}</p>
-            <Button onClick={() => navigate({ name: "settings" })}>
+            <Button
+              onClick={() =>
+                navigate({ name: "account", mode: "login", returnTo: "social" })
+              }
+            >
               {t("Accéder au compte")}
             </Button>
           </section>

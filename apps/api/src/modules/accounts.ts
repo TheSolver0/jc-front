@@ -26,25 +26,30 @@ import {
 } from "class-validator";
 import { createHash, randomBytes, scrypt, timingSafeEqual } from "node:crypto";
 import { Prisma } from "@prisma/client";
+import { withAccount } from "../infrastructure/session-transaction";
 import { Database } from "../infrastructure/database";
 
 class Credentials {
   @ApiProperty() @Matches(/^[a-zA-Z0-9_-]{3,32}$/) login!: string;
   @ApiProperty({ writeOnly: true })
   @IsString()
-  @MinLength(15)
+  @MinLength(8)
   @MaxLength(128)
   password!: string;
 }
 class Password {
   @ApiProperty({ writeOnly: true })
   @IsString()
-  @MinLength(15)
+  @MinLength(8)
   @MaxLength(128)
   password!: string;
 }
 class Recovery extends Credentials {
   @ApiProperty({ writeOnly: true }) @Matches(/^[a-f0-9]{48}$/) code!: string;
+}
+class Presence {
+  @Matches(/^(mission|training|tutorial|intro|home|match|rooms|other)$/)
+  activity!: string;
 }
 class Save {
   @ApiProperty() @IsInt() @Min(0) @Max(2147483646) revision!: number;
@@ -165,6 +170,10 @@ export class Accounts {
         },
       };
       if (remove) {
+        if (await this.db.wallet.findUnique({ where: { login } }))
+          throw new ConflictException(
+            "Contactez le support pour clôturer le portefeuille avant de supprimer le compte.",
+          );
         const result = await this.db.account.deleteMany({ where });
         if (!result.count) throw new UnauthorizedException();
         return { ok: true };
@@ -234,6 +243,20 @@ export class AccountController {
   @Header("Cache-Control", "no-store")
   login(@Body() body: Credentials, @Ip() ip: string) {
     return this.accounts.authenticate(body, ip, false);
+  }
+  @Post("presence")
+  @Header("Cache-Control", "no-store")
+  async presence(
+    @Headers("authorization") auth: string,
+    @Body() body: Presence,
+  ) {
+    return withAccount(this.db, auth, async (tx, login) => {
+      await tx.account.updateMany({
+        where: { login, analyticsOptIn: true },
+        data: { gameActivity: body.activity, gameSeenAt: new Date() },
+      });
+      return { ok: true };
+    });
   }
   @Post("recovery-code")
   @ApiBearerAuth()
