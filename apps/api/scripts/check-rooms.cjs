@@ -34,7 +34,10 @@ async function run() {
   assert.equal(room.members.length, 1);
   assert.equal(room.members[0].host, true);
   assert.equal(JSON.stringify(room).includes(logins[0]), false);
-  await call("rooms/create", identity, tokens[0], 409);
+  const second = (await call("rooms/create", identity, tokens[0], 201)).data;
+  assert.notEqual(second.code, room.code);
+  const list = (await call("rooms/list", {}, tokens[0], 201)).data.rooms;
+  assert.equal(list.length, 2);
   await call(
     "rooms/join",
     { ...identity, code: "0000000000000000" },
@@ -57,7 +60,7 @@ async function run() {
   const confirmed = await db.roomMember.count({
     where: { roomCode: room.code },
   });
-  assert.ok(confirmed >= 2 && confirmed <= 4);
+  assert.ok(confirmed >= 2 && confirmed <= 5);
   const joiners = [];
   for (let i = 1; i < tokens.length; i++) {
     const value = await call(
@@ -68,10 +71,10 @@ async function run() {
     assert.ok([201, 409].includes(value.status));
     if (value.status === 201) joiners.push(i);
   }
-  assert.equal(joiners.length, 3);
-  const full = (await call("rooms/status", undefined, tokens[0], 201)).data
-    .room;
-  assert.equal(full.members.length, 4);
+  assert.equal(joiners.length, 4);
+  const full = (await call("rooms/status", { code: room.code }, tokens[0], 201))
+    .data.room;
+  assert.equal(full.members.length, 5);
   const guest = joiners[0];
   const ready = (
     await call(
@@ -83,11 +86,12 @@ async function run() {
   ).data;
   assert.equal(ready.members.find((m) => m.id === ready.selfId).ready, true);
   await db.roomMember.update({
-    where: { login: logins[guest] },
+    where: { login_roomCode: { login: logins[guest], roomCode: room.code } },
     data: { seenAt: new Date(Date.now() - 14000) },
   });
-  const offline = (await call("rooms/status", undefined, tokens[0], 201)).data
-    .room;
+  const offline = (
+    await call("rooms/status", { code: room.code }, tokens[0], 201)
+  ).data.room;
   assert.equal(
     offline.members.find((m) => m.id === ready.selfId).online,
     false,
@@ -96,7 +100,7 @@ async function run() {
   const back = (await call("rooms/status", undefined, tokens[guest], 201)).data
     .room;
   assert.equal(back.members.find((m) => m.id === ready.selfId).ready, false);
-  await call("rooms/leave", { code: "0000000000000000" }, tokens[guest], 409);
+  await call("rooms/leave", { code: "0000000000000000" }, tokens[guest], 201);
   await call("rooms/leave", { code: room.code }, tokens[guest], 201);
   assert.equal(
     (await call("rooms/status", undefined, tokens[guest], 201)).data.room,

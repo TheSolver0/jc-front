@@ -105,32 +105,34 @@ export function RecordsScreen() {
         <section className="rooms__panel">
           <h1>{t("Décorations")}</h1>
           <div className="records__medals">
-            {medals.map((m) => (
-              <article
-                key={m.name}
-                className={"records__medal " + (m.unlocked ? "unlocked" : "")}
-              >
-                <div className="records__badge">{m.symbol}</div>
-                <div>
-                  <span className="label">
-                    {"sandbox" in m && m.sandbox
-                      ? "Sandbox"
-                      : m.remote
-                        ? t("Compétition")
-                        : t("Campagne")}
-                  </span>
-                  <h2>{m.name}</h2>
-                  <p>{m.text}</p>
-                  <span className="label label--cyan">
-                    {m.unlocked
-                      ? t("Débloquée")
-                      : m.remote && !stats
-                        ? t("Compte requis")
-                        : t("Verrouillée")}
-                  </span>
-                </div>
-              </article>
-            ))}
+            {medals
+              .filter((m) => !m.sandbox || (import.meta.env.DEV && archive))
+              .map((m) => (
+                <article
+                  key={m.name}
+                  className={"records__medal " + (m.unlocked ? "unlocked" : "")}
+                >
+                  <div className="records__badge">{m.symbol}</div>
+                  <div>
+                    <span className="label">
+                      {"sandbox" in m && m.sandbox
+                        ? "Sandbox"
+                        : m.remote
+                          ? t("Compétition")
+                          : t("Campagne")}
+                    </span>
+                    <h2>{m.name}</h2>
+                    <p>{m.text}</p>
+                    <span className="label label--cyan">
+                      {m.unlocked
+                        ? t("Débloquée")
+                        : m.remote && !stats
+                          ? t("Compte requis")
+                          : t("Verrouillée")}
+                    </span>
+                  </div>
+                </article>
+              ))}
           </div>
         </section>
         {(import.meta.env.DEV || import.meta.env.VITE_ACCOUNT_API) && (
@@ -141,7 +143,15 @@ export function RecordsScreen() {
                 <p>
                   {t("Connectez-vous pour consulter vos résultats en ligne.")}
                 </p>
-                <Button onClick={() => navigate({ name: "settings" })}>
+                <Button
+                  onClick={() =>
+                    navigate({
+                      name: "account",
+                      mode: "login",
+                      returnTo: "records",
+                    })
+                  }
+                >
                   {t("Connexion")}
                 </Button>
               </>

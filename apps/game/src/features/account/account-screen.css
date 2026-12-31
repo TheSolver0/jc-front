@@ -1,0 +1,32 @@
+.account-screen__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+  gap: clamp(16px, 4vw, 42px);
+  max-width: 960px;
+  margin: auto;
+  align-items: start;
+  width: 100%;
+}
+.account-screen__welcome {
+  padding: clamp(18px, 4vw, 40px);
+  gap: 15px;
+}
+.account-screen__welcome .jc-emblem {
+  width: 100px;
+  height: 100px;
+}
+.account-screen .cloud {
+  min-width: 0;
+  gap: 12px;
+}
+@media (max-width: 670px) {
+  .account-screen__grid {
+    grid-template-columns: 1fr;
+  }
+  .account-screen__welcome {
+    grid-row: 2;
+  }
+  .account-screen .cloud {
+    grid-row: 1;
+  }
+}

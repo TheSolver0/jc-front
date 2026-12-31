@@ -141,7 +141,7 @@ export function RecoveryForm({
               type="password"
               name="access-password"
               required
-              minLength={15}
+              minLength={8}
               maxLength={128}
               autoComplete={
                 choice === "recover" ? "new-password" : "current-password"

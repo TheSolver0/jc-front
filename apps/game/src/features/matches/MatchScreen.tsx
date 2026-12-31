@@ -1,3 +1,5 @@
+import { CipherText } from "../terminal/CipherText";
+import { DecoderTools } from "../terminal/DecoderTools";
 import { useText } from "../../app/i18n";
 import { useEffect, useRef, useState } from "react";
 import type { MatchView } from "@jc/contracts";
@@ -14,6 +16,7 @@ export function MatchScreen({ id }: { id: string }) {
   const t = useText();
   const [match, show] = useState<MatchView | null>(null);
   const [selected, select] = useState(0);
+  const [aligned, setAligned] = useState(false);
   const [answer, write] = useState("");
   const [pending, setPending] = useState(false);
   const [feedback, setFeedback] = useState("");
@@ -128,7 +131,11 @@ export function MatchScreen({ id }: { id: string }) {
         {!currentLogin() ? (
           <section className="rooms__panel">
             <p>{t("Reconnectez-vous pour reprendre la partie.")}</p>
-            <Button onClick={() => navigate({ name: "settings" })}>
+            <Button
+              onClick={() =>
+                navigate({ name: "account", mode: "login", returnTo: "rooms" })
+              }
+            >
               {t("Accéder à mon compte")}
             </Button>
           </section>
@@ -207,6 +214,14 @@ export function MatchScreen({ id }: { id: string }) {
                   </p>
                 ) : match.phase === "finished" ? (
                   <>
+                    <p>
+                      {sorted[0]?.score
+                        ? `${t("Gagnant(s) : ")}${sorted
+                            .filter((p) => p.score === sorted[0].score)
+                            .map((p) => p.alias)
+                            .join(", ")}`
+                        : t("Aucun gagnant")}
+                    </p>
                     <h2>
                       {sorted.find((p) => p.id === match.selfId)?.score ===
                         sorted[0]?.score && !!sorted[0]?.score
@@ -263,9 +278,29 @@ export function MatchScreen({ id }: { id: string }) {
                           {t("Clé de César · ")}
                           {question.shift}
                         </span>
-                        <p className="match__cipher mono">
-                          {question.ciphertext}
-                        </p>
+                        <label>
+                          <input
+                            type="checkbox"
+                            checked={aligned}
+                            onChange={(e) => setAligned(e.target.checked)}
+                          />{" "}
+                          {t("Alignement des lettres")}
+                        </label>
+                        {aligned ? (
+                          <CipherText
+                            ciphertext={question.ciphertext}
+                            answer={answer}
+                            aligned
+                          />
+                        ) : (
+                          <p className="match__cipher mono">
+                            {question.ciphertext}
+                          </p>
+                        )}
+                        <DecoderTools
+                          key={question.index}
+                          shift={question.shift}
+                        />
                         <small>
                           {question.solved
                             ? t("Déchiffrée")

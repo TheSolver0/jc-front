@@ -11,6 +11,28 @@ export type AdminOverview = {
   rooms: number;
   matches: number;
   finishedMatches: number;
+  liveMatches: {
+    id: string;
+    roomCode: string | null;
+    endsAt: string;
+    players: { id: string; alias: string; score: number }[];
+  }[];
+  liveSolo: { code: string; alias: string; activity: string }[];
+  walletTransfers: {
+    id: string;
+    code: string;
+    alias: string;
+    kind: string;
+    environment: string;
+    amount: number;
+    status: string;
+    providerId: string | null;
+    at: string;
+  }[];
+  liveRooms: {
+    code: string;
+    players: { id: string; alias: string; online: boolean; ready: boolean }[];
+  }[];
   events: { kind: string; count: number }[];
   players: {
     code: string;
@@ -18,6 +40,7 @@ export type AdminOverview = {
     role: string;
     suspended: boolean;
     analytics: boolean;
+    wagerVerified: boolean;
   }[];
   orders: { status: string; count: number; amount: number }[];
   audit: {
@@ -72,6 +95,9 @@ export type RoomView = {
   matchId: string | null;
   matchActive: boolean;
   capacity: number;
+  stake: number;
+  wagerEnabled: boolean;
+  wagerMode: string | null;
   selfId: string;
   members: RoomMemberView[];
 };

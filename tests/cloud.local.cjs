@@ -14,7 +14,7 @@ async function run() {
       const p = await browser.newPage({ viewport: { width, height: 740 } });
       p.setDefaultTimeout(9000);
       p.on("pageerror", (e) => console.log(e.message));
-      await p.goto("http://localhost:5173/#/parametres");
+      await p.goto("http://localhost:5173/#/compte");
       const panel = p.locator(".cloud");
       if (create) await panel.getByText("Créer un compte").click();
       await panel.locator("[name=login]").fill(login);

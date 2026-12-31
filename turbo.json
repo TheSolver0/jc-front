@@ -26,6 +26,13 @@
         "VITE_API_BASE_URL",
         "VITE_INTRO",
         "VITE_API_MODE",
+        "JC_ROOM_CAPACITY",
+        "JC_FAPSHI_MODE",
+        "JC_FAPSHI_LIVE_APPROVED",
+        "FAPSHI_COLLECTION_API_USER",
+        "FAPSHI_COLLECTION_API_KEY",
+        "FAPSHI_PAYOUT_API_USER",
+        "FAPSHI_PAYOUT_API_KEY",
         "NODE_ENV"
       ],
       "persistent": true,

@@ -151,3 +151,17 @@
     min-width: 52px;
   }
 }
+
+.rooms__panel .btn {
+  min-width: 0;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+.rooms__content {
+  grid-template-columns: minmax(0, 1fr);
+}
+.decoder-tools {
+  min-width: 0;
+}

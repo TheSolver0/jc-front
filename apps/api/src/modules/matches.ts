@@ -24,6 +24,12 @@ import {
 import { randomUUID } from "node:crypto";
 import { Prisma } from "@prisma/client";
 import type { CompetitionStats, MatchView } from "@jc/contracts";
+import {
+  wagerEnabled,
+  wagerMode,
+  eligibleForStake,
+  settleStakes,
+} from "./wallet";
 import { Database } from "../infrastructure/database";
 import {
   withAccount,
@@ -156,6 +162,35 @@ export class MatchService {
         },
         include,
       });
+      if (room.stake) {
+        if (!wagerEnabled() || room.stakeEnvironment !== wagerMode())
+          throw new ConflictException("Mises indisponibles");
+        for (const member of room.members) {
+          if (!(await eligibleForStake(tx, member.login)))
+            throw new ConflictException(
+              "Un agent ne peut pas participer aux mises",
+            );
+          const balance = await tx.wallet.updateMany({
+            where: {
+              login: member.login,
+              balance: { gte: room.stake },
+              environment: wagerMode()!,
+            },
+            data: { balance: { decrement: room.stake } },
+          });
+          if (!balance.count)
+            throw new ConflictException(
+              "Un agent dispose d’un solde insuffisant",
+            );
+          await tx.matchStake.create({
+            data: {
+              login: member.login,
+              matchId: match.id,
+              amount: room.stake,
+            },
+          });
+        }
+      }
       await tx.room.update({ where: { code }, data: { matchId: match.id } });
       await tx.roomMember.updateMany({
         where: { roomCode: code },
@@ -178,8 +213,11 @@ export class MatchService {
       this.db,
       auth,
       async (tx, login) => {
-        const member = await tx.roomMember.findUnique({
-          where: { login },
+        const member = await tx.roomMember.findFirst({
+          where: {
+            login,
+            room: { match: { finishedAt: null, endsAt: { gt: new Date() } } },
+          },
           include: { room: true },
         });
         if (member?.room.matchId) {
@@ -250,12 +288,14 @@ export class MatchService {
           p.attempts.filter((a) => a.question === i),
         ).every((a) => a.some((x) => x.correct) || a.length >= maxAttempts),
       );
-      if (allDone)
+      if (allDone) {
         updated = await tx.match.update({
           where: { id: match.id },
           data: { finishedAt: now },
           include,
         });
+        await settleStakes(tx, match.id);
+      }
       notify(
         updated.players.map((p) => p.login),
         "matches",

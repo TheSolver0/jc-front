@@ -77,6 +77,11 @@ import {
   SupervisionService,
   SupervisionController,
 } from "./supervision";
+import {
+  WalletService,
+  WalletController,
+  AdminWalletController,
+} from "./wallet";
 import { SandboxService, SandboxController } from "./sandbox";
 @Module({
   controllers: [
@@ -88,6 +93,8 @@ import { SandboxService, SandboxController } from "./sandbox";
     AnalyticsController,
     SupervisionController,
     SandboxController,
+    WalletController,
+    AdminWalletController,
   ],
   providers: [
     Database,
@@ -98,6 +105,7 @@ import { SandboxService, SandboxController } from "./sandbox";
     AnalyticsService,
     SupervisionService,
     SandboxService,
+    WalletService,
   ],
 })
 export class CatalogModule {}

@@ -30,7 +30,7 @@ async function run() {
       viewport: { width: 390, height: 760 },
     });
     player.setDefaultTimeout(12000);
-    await player.goto("http://localhost:5173/#/parametres");
+    await player.goto("http://localhost:5173/#/compte");
     const account = player.locator(".cloud");
     await account.locator("[name=login]").fill(playerLogin);
     await account.locator("[name=password]").fill(password);

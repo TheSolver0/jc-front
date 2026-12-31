@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { AdminOverview } from "@jc/contracts";
 import { Division } from "@jc/ui";
 const base =
@@ -44,6 +44,40 @@ const metric = (value: number, label: string) => (
     <strong>{value.toLocaleString("fr-FR")}</strong>
   </div>
 );
+function ButtonEligibility({
+  verified,
+  disabled,
+  onApprove,
+}: {
+  verified: boolean;
+  disabled: boolean;
+  onApprove: (phone?: string) => void;
+}) {
+  return (
+    <button
+      disabled={disabled}
+      onClick={() => {
+        if (
+          window.confirm(
+            verified
+              ? "Retirer cette habilitation ?"
+              : "Confirmez que l’identité et la majorité du joueur ont été vérifiées et que son compte est autorisé à participer aux mises réelles.",
+          )
+        ) {
+          const phone = verified
+            ? undefined
+            : window.prompt(
+                "Numéro Mobile Money du joueur dont la propriété a été vérifiée (9 chiffres)",
+              );
+          if (verified || (phone && /^6[0-9]{8}$/.test(phone)))
+            onApprove(phone ?? undefined);
+        }
+      }}
+    >
+      {verified ? "Habilité · retirer" : "Habiliter"}
+    </button>
+  );
+}
 export function Supervision() {
   const [session, setSession] = useState(""),
     [overview, setOverview] = useState<AdminOverview | null>(null),
@@ -69,6 +103,39 @@ export function Supervision() {
   async function refresh(token = session) {
     setOverview(await call("admin/overview", { search: search.trim() }, token));
   }
+  useEffect(() => {
+    if (!session) return;
+    let active = true;
+    let timer: ReturnType<typeof setTimeout>;
+    async function poll() {
+      try {
+        const data = await call(
+          "admin/overview",
+          { search: search.trim() },
+          session,
+        );
+        if (active) {
+          setOverview(data);
+          setError("");
+        }
+      } catch (e) {
+        if (active) {
+          setError("Actualisation indisponible");
+          if (e instanceof HttpError && [401, 403].includes(e.status)) {
+            setSession("");
+            setOverview(null);
+          }
+        }
+      } finally {
+        if (active) timer = setTimeout(poll, 3000);
+      }
+    }
+    timer = setTimeout(poll, 3000);
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, [session, search]);
   if (!session)
     return (
       <div className="admin-login">
@@ -123,6 +190,7 @@ export function Supervision() {
         <Division />
         <h2>Supervision</h2>
         <a href="#overview">Vue d’ensemble</a>
+        <a href="#live">En direct</a>
         <a href="#players">Comptes joueurs</a>
         <a href="#audit">Journal</a>
         <button
@@ -161,6 +229,72 @@ export function Supervision() {
               {metric(overview.matches, "Parties créées")}
               {metric(overview.suspended, "Comptes suspendus")}
             </section>
+            <section id="live" className="card">
+              <h2>Parties en direct</h2>
+              <small>Actualisation toutes les 3 secondes</small>
+              {overview.liveMatches.length ? (
+                overview.liveMatches.map((m) => (
+                  <article key={m.id}>
+                    <h3>Salon {m.roomCode ?? m.id}</h3>
+                    <p>
+                      Fin prévue à{" "}
+                      {new Date(m.endsAt).toLocaleTimeString("fr-FR")}
+                    </p>
+                    <ul>
+                      {m.players.map((p) => (
+                        <li key={p.id}>
+                          {p.alias} · {p.score} points
+                        </li>
+                      ))}
+                    </ul>
+                  </article>
+                ))
+              ) : (
+                <p>Aucune partie en cours.</p>
+              )}
+              <h2>Joueurs solo en direct</h2>
+              <small>Comptes ayant accepté les statistiques</small>
+              {overview.liveSolo.length ? (
+                <ul>
+                  {overview.liveSolo.map((p) => (
+                    <li key={p.code}>
+                      {p.alias} ·{" "}
+                      {p.activity === "mission"
+                        ? "Mission"
+                        : p.activity === "training"
+                          ? "Entraînement"
+                          : p.activity === "tutorial"
+                            ? "Tutoriel"
+                            : "Introduction"}
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p>Aucune activité solo signalée.</p>
+              )}
+              <h2>Salons actifs</h2>
+              {overview.liveRooms.length ? (
+                overview.liveRooms.map((r) => (
+                  <article key={r.code}>
+                    <h3>{r.code}</h3>
+                    <ul>
+                      {r.players.map((p) => (
+                        <li key={p.id}>
+                          {p.alias} ·{" "}
+                          {p.online
+                            ? p.ready
+                              ? "Prêt"
+                              : "En ligne"
+                            : "Hors ligne"}
+                        </li>
+                      ))}
+                    </ul>
+                  </article>
+                ))
+              ) : (
+                <p>Aucun salon actif.</p>
+              )}
+            </section>
             <div className="charts">
               <section className="card">
                 <h2>Activité consentie</h2>
@@ -186,7 +320,7 @@ export function Supervision() {
                 })}
               </section>
               <section className="card">
-                <h2>Commandes sandbox</h2>
+                <h2>Commandes de test historiques</h2>
                 <small>Montants de simulation en FCFA</small>
                 {["pending", "approved", "declined"].map((status) => {
                   const row = overview.orders.find((o) => o.status === status);
@@ -211,6 +345,71 @@ export function Supervision() {
                 })}
               </section>
             </div>
+            {!!overview.walletTransfers.length && (
+              <section className="card">
+                <h2>Transactions Fapshi</h2>
+                <div className="admin-table">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Joueur</th>
+                        <th>Opération</th>
+                        <th>Montant</th>
+                        <th>État</th>
+                        <th>Référence JC / Fapshi</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {overview.walletTransfers.map((t) => (
+                        <tr key={t.id}>
+                          <td>{t.alias}</td>
+                          <td>
+                            {t.kind === "deposit" ? "Recharge" : "Retrait"}
+                          </td>
+                          <td>
+                            {t.amount} FCFA ·{" "}
+                            {t.environment === "live" ? "réel" : "test"}
+                          </td>
+                          <td>
+                            {t.status}{" "}
+                            {(t.status === "REVIEW" ||
+                              t.status === "SUBMITTING") && (
+                              <button
+                                disabled={pending}
+                                onClick={() => {
+                                  const providerId = window.prompt(
+                                    "Référence de transaction Fapshi vérifiée",
+                                  );
+                                  if (providerId)
+                                    void run(async () => {
+                                      await call(
+                                        "admin/wallet/reconcile",
+                                        {
+                                          id: t.id,
+                                          providerId: providerId.trim(),
+                                        },
+                                        session,
+                                      );
+                                      await refresh();
+                                    });
+                                }}
+                              >
+                                Rapprocher
+                              </button>
+                            )}
+                          </td>
+                          <td>
+                            {t.id}
+                            <br />
+                            {t.providerId}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </section>
+            )}
             <section id="players" className="card">
               <header className="admin-header">
                 <div>
@@ -244,6 +443,7 @@ export function Supervision() {
                         <th>Code public</th>
                         <th>Rôle</th>
                         <th>Consentement</th>
+                        <th>Mises réelles</th>
                         <th>État</th>
                         <th>Action</th>
                       </tr>
@@ -255,6 +455,28 @@ export function Supervision() {
                           <td className="code">{p.code}</td>
                           <td>{p.role}</td>
                           <td>{p.analytics ? "Actif" : "Désactivé"}</td>
+                          <td>
+                            {p.role !== "ADMIN" && (
+                              <ButtonEligibility
+                                verified={p.wagerVerified}
+                                disabled={pending}
+                                onApprove={(phone) =>
+                                  run(async () => {
+                                    await call(
+                                      "admin/wager-eligibility",
+                                      {
+                                        code: p.code,
+                                        verified: !p.wagerVerified,
+                                        phone,
+                                      },
+                                      session,
+                                    );
+                                    await refresh();
+                                  })
+                                }
+                              />
+                            )}
+                          </td>
                           <td>{p.suspended ? "Suspendu" : "Actif"}</td>
                           <td>
                             {p.role !== "ADMIN" && (
@@ -322,7 +544,13 @@ export function Supervision() {
                           <td>
                             {a.action === "suspend"
                               ? "Suspension"
-                              : "Réactivation"}
+                              : a.action === "reactivate"
+                                ? "Réactivation"
+                                : a.action === "wager_verify"
+                                  ? "Habilitation mises réelles"
+                                  : a.action === "wager_revoke"
+                                    ? "Retrait habilitation"
+                                    : a.action}
                           </td>
                           <td className="code">{a.target}</td>
                         </tr>
